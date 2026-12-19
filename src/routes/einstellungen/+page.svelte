@@ -6,6 +6,7 @@
   import { themes } from '$lib/theme';
   import type { Appearance, Config, SecurityInfo } from '$lib/types';
   import InfoTip from '$lib/components/InfoTip.svelte';
+  import AiSettings from '$lib/components/ai/AiSettings.svelte';
 
   const REPO = 'https://github.com/Paixent/finora';
   const LICENSE = 'https://www.gnu.org/licenses/agpl-3.0.html';
@@ -22,14 +23,18 @@
     security = await api.securityInfo().catch(() => null);
   });
 
+  function showSaved() {
+    saved = true;
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => (saved = false), 1800);
+  }
+
   async function change(patch: Partial<Config>) {
     if (!config) return;
     error = null;
     try {
       await saveConfig({ ...config, ...patch });
-      saved = true;
-      clearTimeout(savedTimer);
-      savedTimer = setTimeout(() => (saved = false), 1800);
+      showSaved();
     } catch (e) {
       error = errorText(e);
     }
@@ -192,6 +197,8 @@
       {/if}
     {/if}
   </section>
+
+  <AiSettings onsaved={showSaved} onerror={(m) => (error = m)} />
 
   <section>
     <h2>{t('settings.section.about')}</h2>

@@ -1,12 +1,12 @@
 [package]
 name = "finora"
-version = "0.2.0"
+version = "0.3.0"
 description = "Finora – Finance Tracker"
 authors = ["Paixent"]
 license = "AGPL-3.0-only"
 repository = "https://github.com/Paixent/finora"
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.94.1"
 
 [lib]
 # Der Suffix `_lib` verhindert einen Namenskonflikt zwischen Bibliothek und Programm unter Windows.
@@ -33,6 +33,10 @@ data-encoding = "2"
 sha2 = "0.10"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 csv = "1"
+# KI-Anbieter: offizielle Bibliothek von Anthropic für Claude, reqwest für die übrigen.
+anthropic = { version = "0.3", default-features = false, features = ["rustls", "schemars"] }
+schemars = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [

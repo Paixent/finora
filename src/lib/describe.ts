@@ -12,6 +12,24 @@ const fieldKeys: Record<string, string> = {
   authMode: 'settings.security.auth'
 };
 
+const aiFieldKeys: Record<string, string> = {
+  enabled: 'settings.ai.enabled',
+  provider: 'settings.ai.provider',
+  models: 'settings.ai.model',
+  ollamaUrl: 'settings.ai.ollamaUrl',
+  claudeCodePath: 'settings.ai.claudeCodePath',
+  sendAmounts: 'settings.ai.sendAmounts',
+  hidePeople: 'settings.ai.hidePeople',
+  privateNames: 'settings.ai.privateNames',
+  learn: 'settings.ai.learn'
+};
+
+/** Kurzer Text zu einem KI-Fehlergrund, ohne die technische Meldung. */
+function aiReason(reason: unknown): string {
+  const key = `errors.ai.${reason}`;
+  return has(key) ? t(key, { message: '' }).replace(/[:\s]+$/, '') : String(reason ?? '');
+}
+
 export function describe(entry: LogEntry): string {
   const d = (entry.details ?? {}) as Record<string, unknown>;
   const p: Record<string, string | number> = {};
@@ -51,6 +69,21 @@ export function describe(entry: LogEntry): string {
     case 'rule.updated':
       // Gelöschte Kategorien sind nicht mehr bekannt.
       p.category = category(String(d.category ?? '')) ? categoryPath(String(d.category)) : '–';
+      break;
+    case 'ai.settings_changed':
+      p.fields = (Array.isArray(d.fields) ? d.fields : [])
+        .map((f) => (aiFieldKeys[f] ? t(aiFieldKeys[f]) : String(f)))
+        .join(', ');
+      break;
+    case 'ai.key_saved':
+    case 'ai.key_removed':
+    case 'ai.request':
+    case 'ai.failed':
+    case 'ai.tested':
+      if (d.provider) p.provider = t(`ai.providerShort.${d.provider}`);
+      if (!d.model) p.model = t('settings.ai.model.default');
+      if (d.reason) p.reason = aiReason(d.reason);
+      if (entry.action === 'ai.tested' && d.ok === false) return t('log.ai.tested_failed', p);
       break;
     case 'transaction.created':
     case 'transaction.updated':

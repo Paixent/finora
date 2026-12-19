@@ -1,12 +1,12 @@
-## Neu in Finora 0.2.0
+## Neu in Finora 0.3.0
 
-- **Umsätze importieren:** CSV-Export der Sparkasse (CSV-CAMT oder MT940), Trade Republic (Beta) oder jeder anderen Bank hineinziehen. Finora erkennt Konto und Format, zeigt eine Vorschau und überspringt Duplikate und vorgemerkte Umsätze. Jeder Import lässt sich rückgängig machen.
-- **Konten:** Girokonto, Tagesgeld, Kreditkarte, Bargeld, PayPal, Depot, jeweils mit Saldo.
-- **Umsätze:** suchen, filtern, mehrere auf einmal zuordnen, Bargeld von Hand erfassen.
-- **Kategorien und Regeln:** 44 Kategorien mit Unterkategorien und 84 Regeln für gängige Geschäfte sind dabei. Eigene Regeln nach Empfänger, Verwendungszweck oder IBAN. Umbuchungen zwischen eigenen Konten erkennt Finora selbst.
-- **Übersicht:** Monatssaldo, Einnahmen und Ausgaben im Vergleich zum Vormonat, Ausgaben nach Kategorie.
+- **Kategorien per KI (optional):** Buchungen, die keine Regel erkennt, ordnet auf Wunsch eine KI zu. Zur Wahl stehen Claude (API oder Claude Code mit deinem Abo), ChatGPT, Gemini, Mistral und Ollama, das komplett auf deinem Computer läuft. Einschalten unter *Einstellungen → KI-Zuordnung*.
+- **Vorschau vor dem Senden:** Finora zeigt genau, was die KI zu sehen bekommt. IBANs, Konto-, Kunden- und Kartennummern, E-Mail-Adressen und Namen von Privatpersonen werden vorher durch Platzhalter ersetzt. Kontonamen, Kontostände und Daten werden nie gesendet.
+- **Du entscheidest:** Jeder Vorschlag kommt mit einer Einschätzung (sicher, wahrscheinlich, unsicher) und lässt sich ändern oder abwählen. Erkennt die KI ein Muster, entsteht auf Wunsch gleich eine Regel für künftige Importe.
+- **Lernt von dir:** Deine eigenen Zuordnungen dienen (anonymisiert) als Beispiele, damit die Vorschläge zu deiner Art passen.
+- Kleinigkeiten: Abstände in Import-Verlauf und -Vorschau korrigiert.
 
-Anleitung zum Export bei Sparkasse und Trade Republic: [docs/IMPORT.md](https://github.com/Paixent/finora/blob/main/docs/IMPORT.md)
+Wie die KI-Zuordnung funktioniert und was gesendet wird: [docs/KI.md](https://github.com/Paixent/finora/blob/main/docs/KI.md)
 
 ## Installieren
 

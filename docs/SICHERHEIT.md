@@ -23,6 +23,15 @@ Alles liegt lokal im Datenordner von Finora:
 - Die Vorschau eines Imports liegt nur im Arbeitsspeicher und wird beim Sperren verworfen.
 - Das Logbuch nennt Dateinamen, Kontonamen sowie Datum und Betrag einzelner Buchungen. Ein exportiertes Logbuch (CSV/JSON) ist unverschlüsselt, behandle es wie einen Kontoauszug.
 
+### KI-Zuordnung
+
+- Sie ist ausgeschaltet, bis du sie einschaltest. Ohne deine Bestätigung in der Vorschau wird nichts gesendet; die Vorschau zeigt die Anfrage wörtlich.
+- Gesendet werden nur Empfänger, Verwendungszweck, Buchungstext, ein typischer Betrag (abschaltbar) und die Kategorienamen. IBANs, Konto-, Kunden- und Kartennummern, E-Mail-Adressen und erkannte Namen von Privatpersonen ersetzt Finora vorher durch Platzhalter, eigene Einträge unter „Private Namen“ ebenso. Kontonamen, Kontostände, Datum und Notizen werden nie gesendet. Details: [KI.md](KI.md).
+- Die Namenserkennung ist eine Heuristik und kann Namen übersehen. Wer sicher gehen will, trägt Namen unter „Private Namen“ ein oder nimmt Ollama, das lokal läuft.
+- API-Schlüssel liegen verschlüsselt in `finora.db` (nicht in `config.json`). Die Oberfläche bekommt nur die letzten vier Zeichen zu sehen.
+- Claude Code läuft mit abgeschalteten Werkzeugen (`--tools ""`), ohne gespeicherte Sitzung, ohne MCP-Server und im temporären Ordner des Systems. Es kann so nichts auf dem Computer lesen, ändern oder ausführen.
+- Antworten der KI übernimmt Finora nicht blind: Kategorien müssen aus deiner Liste stammen, Regeln werden vorher an den echten Buchungen geprüft, und übernommen wird nur, was du in der Prüfliste bestätigst.
+
 ## Der Schlüssel
 
 - Beim Einrichten erzeugt Finora einen zufälligen 256-Bit-Schlüssel.

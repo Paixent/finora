@@ -5,6 +5,14 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type {
   Account,
   AccountInput,
+  AiApplyResult,
+  AiPreview,
+  AiProbe,
+  AiProvider,
+  AiRunResult,
+  AiSettings,
+  AiSettingsView,
+  AiTestResult,
   ApiError,
   Category,
   CategoryInput,
@@ -95,8 +103,25 @@ export const api = {
   importCommit: (previewId: string, accountId: string, selected: number[]) =>
     call<ImportResult>('import_commit', { previewId, accountId, selected }),
   importHistory: () => call<ImportRecord[]>('imports_history'),
-  importUndo: (id: string) => call<number>('import_undo', { id })
+  importUndo: (id: string) => call<number>('import_undo', { id }),
+
+  aiSettings: () => call<AiSettingsView>('ai_settings'),
+  saveAiSettings: (settings: AiSettings) => call<AiSettingsView>('ai_settings_save', { settings }),
+  saveAiKey: (provider: AiProvider, key: string | null) => call<AiSettingsView>('ai_key_save', { provider, key }),
+  aiProbe: (provider: AiProvider) => call<AiProbe>('ai_probe', { provider }),
+  aiTest: () => call<AiTestResult>('ai_test'),
+  aiPrepare: (labels: Record<string, string>, ids: string[] = []) =>
+    call<AiPreview>('ai_prepare', { input: { labels, ids } }),
+  aiRun: (id: string) => call<AiRunResult>('ai_run', { id }),
+  aiApply: (items: { ids: string[]; categoryId: string }[], rules: RuleInput[]) =>
+    call<AiApplyResult>('ai_apply', { input: { items, rules } })
 };
+
+/** Fortschritt einer KI-Anfrage in mehreren Teilen. */
+export async function onAiProgress(cb: (p: { done: number; total: number }) => void): Promise<UnlistenFn> {
+  if (!inTauri) return () => {};
+  return listen<{ done: number; total: number }>('ai-progress', (e) => cb(e.payload));
+}
 
 export async function onUpdateStatus(cb: (s: UpdateStatus) => void): Promise<UnlistenFn> {
   if (inTauri) return listen<UpdateStatus>('finora://update', (e) => cb(e.payload));

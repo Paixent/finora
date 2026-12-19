@@ -330,3 +330,88 @@ export interface ImportRecord {
   createdAt: string;
   undoneAt: string | null;
 }
+
+// ---------- KI ----------
+
+export type AiProvider = 'claude' | 'claude_code' | 'openai' | 'gemini' | 'mistral' | 'ollama';
+
+export interface AiSettings {
+  enabled: boolean;
+  provider: AiProvider;
+  /** Gewähltes Modell je Anbieter (fehlt = Standard) */
+  models: Partial<Record<AiProvider, string>>;
+  ollamaUrl: string;
+  claudeCodePath: string;
+  sendAmounts: boolean;
+  hidePeople: boolean;
+  privateNames: string[];
+  learn: boolean;
+}
+
+export interface AiSettingsView {
+  settings: AiSettings;
+  /** Ende der gespeicherten Schlüssel, z. B. „…x7Qa“ */
+  keys: Partial<Record<AiProvider, string>>;
+  defaultModels: Record<AiProvider, string>;
+}
+
+export interface AiProbe {
+  available: boolean;
+  detail: string | null;
+  models: string[];
+}
+
+export interface AiTestResult {
+  provider: AiProvider;
+  model: string;
+  durationMs: number;
+  correct: boolean;
+}
+
+export interface AiItem {
+  item: number;
+  counterparty: string | null;
+  purpose: string | null;
+  bookingText: string | null;
+  amount: number | null;
+  direction: Direction;
+  count: number;
+  person: boolean;
+}
+
+export interface AiPreview {
+  id: string;
+  provider: AiProvider;
+  model: string;
+  items: AiItem[];
+  transactions: number;
+  remaining: number;
+  examples: number;
+  categories: number;
+  systemPrompt: string;
+  payloads: string[];
+}
+
+export type AiConfidence = 'high' | 'medium' | 'low';
+
+export interface AiSuggestion {
+  item: number;
+  ids: string[];
+  categoryId: string | null;
+  confidence: AiConfidence;
+  rule: { field: RuleField; operator: RuleOp; pattern: string; direction: Direction } | null;
+}
+
+export interface AiRunResult {
+  suggestions: AiSuggestion[];
+  failed: number;
+  requests: number;
+  error: ApiError | null;
+  durationMs: number;
+}
+
+export interface AiApplyResult {
+  transactions: number;
+  rules: number;
+  byRules: number;
+}

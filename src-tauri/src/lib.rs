@@ -2,8 +2,9 @@
 //!
 //! Rust-Kern der Desktop-App: verschlüsselte Datenbank, Anmeldung über das
 //! Betriebssystem, Logbuch, automatische Updates, Konten, Buchungen, Kategorien,
-//! Regeln und Import von Kontoauszügen.
+//! Regeln, Import von Kontoauszügen und Zuordnung per KI.
 
+mod ai;
 mod auth;
 mod commands;
 mod config;
@@ -82,6 +83,14 @@ pub fn run() {
             commands::ledger::import_commit,
             commands::ledger::imports_history,
             commands::ledger::import_undo,
+            commands::ai::ai_settings,
+            commands::ai::ai_settings_save,
+            commands::ai::ai_key_save,
+            commands::ai::ai_probe,
+            commands::ai::ai_test,
+            commands::ai::ai_prepare,
+            commands::ai::ai_run,
+            commands::ai::ai_apply,
         ])
         .run(tauri::generate_context!())
         .expect("Finora konnte nicht gestartet werden");

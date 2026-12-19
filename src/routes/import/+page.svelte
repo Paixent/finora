@@ -6,6 +6,8 @@
   import { accountName, formatDay, formatIban, formatMoney, ledger, refreshAccounts, refreshCategories } from '$lib/ledger.svelte';
   import type { AccountInput, ImportPreview, ImportRecord, ImportResult, Mapping, RowStatus } from '$lib/types';
   import Icon from '$lib/components/Icon.svelte';
+  import AiDialog from '$lib/components/ai/AiDialog.svelte';
+  import { aiReady } from '$lib/ai.svelte';
   import InfoTip from '$lib/components/InfoTip.svelte';
   import AccountDialog from '$lib/components/ledger/AccountDialog.svelte';
   import CategoryPill from '$lib/components/ledger/CategoryPill.svelte';
@@ -18,6 +20,7 @@
   let customMapping = $state<Mapping | null>(null);
   let selected = $state<Set<number>>(new Set());
   let result = $state<ImportResult | null>(null);
+  let aiOpen = $state(false);
   let history = $state<ImportRecord[]>([]);
   let busy = $state(false);
   let error = $state<string | null>(null);
@@ -210,7 +213,7 @@
               <strong>{h.fileName ?? '–'}</strong>
               <span class="muted">
                 {accountName(h.accountId)} · {formatDateTime(h.createdAt)}
-                {#if h.dateFrom} · {formatDay(h.dateFrom, 'short')} – {formatDay(h.dateTo, 'short')}{/if}
+                {#if h.dateFrom}{' · '}{formatDay(h.dateFrom, 'short')} – {formatDay(h.dateTo, 'short')}{/if}
               </span>
             </div>
             <span class="nums">
@@ -237,7 +240,7 @@
         <strong>{preview.fileName}</strong>
         <span class="muted">
           {t(`import.format.${preview.format}`)}
-          {#if preview.dateFrom} · {formatDay(preview.dateFrom)} – {formatDay(preview.dateTo)}{/if}
+          {#if preview.dateFrom}{' · '}{formatDay(preview.dateFrom)} – {formatDay(preview.dateTo)}{/if}
         </span>
       </div>
     </div>
@@ -397,6 +400,9 @@
       <a class="btn primary" href={`/umsaetze?import=${result.importId}`}>{t('import.done.show')}</a>
       {#if result.imported > result.categorized}
         <a class="btn" href="/umsaetze?kategorie=none">{t('import.done.uncategorized', { count: result.imported - result.categorized })}</a>
+        {#if aiReady()}
+          <button class="btn" onclick={() => (aiOpen = true)}><Icon name="wand" size={16} />{t('ai.action')}</button>
+        {/if}
       {/if}
       <button class="btn ghost" onclick={restart}>{t('import.another')}</button>
     </div>
@@ -410,6 +416,8 @@
     run(path, a.id);
   }}
 />
+
+<AiDialog bind:open={aiOpen} />
 
 <style>
   .head {

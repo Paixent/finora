@@ -1,5 +1,6 @@
 // Nur für die Entwicklung im Browser: ahmt den Rust-Kern nach.
 // URL-Parameter: ?state=needs_setup|locked|unlocked&platform=windows|macos&auth=off&update=available&demo=1
+import { aiMock } from './mock-ai';
 import { ledgerMock } from './mock-ledger';
 import type { Config, LogEntry, LogFilter, Status, UpdateStatus } from './types';
 
@@ -31,9 +32,14 @@ let log: LogEntry[] = [
   { id: 9, ts: iso(30), level: 'info', category: 'update', action: 'update.installed', details: { from: '0.1.0', to: '0.1.1' } },
   { id: 10, ts: iso(29), level: 'info', category: 'app', action: 'app.started', details: { version: '0.1.1' } },
   { id: 11, ts: iso(28), level: 'info', category: 'update', action: 'update.checked', details: { current: '0.1.1', result: 'up_to_date' } },
-  { id: 12, ts: iso(27), level: 'info', category: 'security', action: 'security.unlocked', details: { method: 'windows_hello' } }
+  { id: 12, ts: iso(27), level: 'info', category: 'security', action: 'security.unlocked', details: { method: 'windows_hello' } },
+  { id: 13, ts: iso(20), level: 'info', category: 'ai', action: 'ai.settings_changed', details: { fields: ['enabled', 'provider'], enabled: true, provider: 'claude' } },
+  { id: 14, ts: iso(19), level: 'info', category: 'ai', action: 'ai.key_saved', details: { provider: 'claude' } },
+  { id: 15, ts: iso(18), level: 'warn', category: 'ai', action: 'ai.tested', details: { provider: 'claude', model: 'claude-opus-5-5', ok: false, reason: 'auth' } },
+  { id: 16, ts: iso(12), level: 'info', category: 'ai', action: 'ai.request', details: { provider: 'claude', model: 'claude-opus-5-5', items: 9, transactions: 14, requests: 1, failed: 0 } },
+  { id: 17, ts: iso(11), level: 'info', category: 'ai', action: 'ai.applied', details: { transactions: 12, rules: 3, byRules: 0 } }
 ];
-let nextId = 13;
+let nextId = 18;
 const updateListeners = new Set<(s: UpdateStatus) => void>();
 
 function add(level: LogEntry['level'], category: string, action: string, details: Record<string, unknown> = {}) {
@@ -127,6 +133,8 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
     default: {
       const result = ledgerMock(cmd, args);
       if (result.handled) return result.value;
+      const ai = await aiMock(cmd, args);
+      if (ai.handled) return ai.value;
       throw { code: 'other', message: `Unbekannter Befehl ${cmd}` };
     }
   }

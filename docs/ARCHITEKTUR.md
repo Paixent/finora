@@ -14,6 +14,8 @@
 │  │   Kategorien, Geld- und Datumsformat     │               Kategorien, Regeln│
 │  ├─ lib/ledger/defaults.json  Standard-     ├─ import/      CSV lesen,       │
 │  │   Kategorien und -Regeln (auch für Rust) │               Duplikate        │
+│  ├─ lib/ai.svelte.ts, components/ai/        ├─ ai/          KI: Anbieter,    │
+│  │   KI-Einstellungen, Vorschau, Prüfliste  │   Anonymisierung, Vorschläge   │
 │  ├─ lib/i18n/  Sprachdateien                ├─ logbook.rs   Logbuch          │
 │  └─ app.css   Themes (CSS-Variablen)        ├─ updater.rs   Auto-Update      │
 │                                             └─ config.rs    Einstellungen    │
@@ -25,7 +27,7 @@
 
 ## Grundsätze
 
-- **Local-first:** Alles liegt lokal. Netzwerk nur für Updates (später: Bankabruf, optionale KI).
+- **Local-first:** Alles liegt lokal. Netzwerk nur für Updates und, wenn eingeschaltet und bestätigt, für die KI-Zuordnung (später: Bankabruf).
 - **Der Rust-Kern ist die einzige Stelle mit Zugriff auf Daten und Schlüssel.** Die Oberfläche bekommt nur, was sie anzeigen muss.
 - **Alles wird protokolliert** (`logbook.rs`). Einträge speichern einen Aktionsschlüssel wie `security.unlocked` und Details als JSON; den Text erzeugt die Oberfläche in der gewählten Sprache (`src/lib/describe.ts`).
 - **Texte nie im Code:** Alle Texte stehen in `src/lib/i18n/locales/*.json`. Englisch ist die Basis, ein Test prüft, dass jede Sprache alle Schlüssel und Platzhalter hat.
@@ -58,6 +60,15 @@
 - Die Vorschau liegt bis zum Import im Speicher (`AppState::pending_import`) und wird beim Sperren verworfen. `import_commit` prüft die Zeilen erneut, falls sich der Bestand inzwischen geändert hat.
 - Gelöschte Buchungen behalten ihren Fingerabdruck, damit sie beim nächsten Import nicht zurückkommen. „Import rückgängig“ und „Konto löschen“ leeren ihn.
 - Die Befehle für Konten, Buchungen und Import sind `async` und laufen mit `spawn_blocking`, damit große Dateien die Oberfläche nicht blockieren. Ins Logbuch wird erst nach dem Datenbankzugriff geschrieben.
+
+## KI-Zuordnung
+
+- `ai/settings.rs`: Einstellungen (`ai_settings` als JSON) und API-Schlüssel (`ai_key_<anbieter>`) liegen in der Tabelle `meta` der verschlüsselten Datenbank, nicht in `config.json`.
+- `ai/anonymize.rs`: ersetzt IBANs, lange Nummern, E-Mail-Adressen und Namen von Privatpersonen durch Platzhalter. Daten und Beträge im Text bleiben.
+- `ai/suggest.rs`: `prepare` sammelt Buchungen ohne Kategorie, fasst gleiche zusammen (gleicher Empfänger, Zweck ohne Ziffern, gleiche Richtung), anonymisiert sie und baut die Anfragen (höchstens 60 Posten je Anfrage, 300 je Durchgang, Kategorien als Kurz-IDs `c1…`). Die Vorschau liegt bis zum Senden in `AppState::pending_ai`. `interpret` prüft die Antwort gegen die echten Buchungen; vorgeschlagene Regeln müssen auf alle Buchungen des Postens passen. `apply` setzt `category_source = 'ai'` nur bei Buchungen ohne Kategorie und wendet danach die Regeln an. Regeln überschreiben weder `manual` noch `ai`.
+- `ai/providers.rs`: Claude über die offizielle Rust-Bibliothek `anthropic` (strukturierte Ausgabe, Aufwand „low“, serverseitiger Ersatz bei Ablehnungen), OpenAI und Mistral über Chat Completions, Gemini über `generateContent`, Ollama über `/api/chat`, jeweils mit JSON-Schema der Antwort. HTTP-Fehler werden auf Gründe wie `auth`, `quota`, `model` abgebildet (`FinoraError::Ai`), die Oberfläche übersetzt sie.
+- `ai/claude_code.rs`: startet `claude -p --output-format json --tools "" --no-session-persistence` mit der Anfrage auf stdin und liest `structured_output`.
+- Fortschritt bei mehreren Teilen kommt als Ereignis `ai-progress`. Das Logbuch nennt Anbieter, Modell und Anzahl, nie Inhalte.
 
 ## Updates
 

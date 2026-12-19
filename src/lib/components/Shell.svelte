@@ -6,6 +6,7 @@
   import { api } from '$lib/api';
   import { app, errorText, refreshStatus } from '$lib/app.svelte';
   import { ledger, loadLedger } from '$lib/ledger.svelte';
+  import { loadAi } from '$lib/ai.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
@@ -38,6 +39,7 @@
   let lastActivity = Date.now();
   onMount(() => {
     loadLedger().catch((e) => (loadError = errorText(e)));
+    loadAi();
     const touch = () => (lastActivity = Date.now());
     const events = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }));

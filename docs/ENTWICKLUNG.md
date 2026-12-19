@@ -3,7 +3,7 @@
 ## Voraussetzungen
 
 - [Node.js](https://nodejs.org) 22 oder neuer
-- [Rust](https://rustup.rs) (stable, mindestens 1.92)
+- [Rust](https://rustup.rs) (stable, mindestens 1.94.1)
 - Systempakete laut [Tauri-Voraussetzungen](https://v2.tauri.app/start/prerequisites/)
   - Windows: Microsoft C++ Build Tools, WebView2 (in Windows 10/11 enthalten), Perl (z. B. Strawberry Perl, für die mitgebaute OpenSSL von SQLCipher)
   - macOS: Xcode Command Line Tools
@@ -30,17 +30,18 @@ Ohne Tauri springt eine Attrappe des Rust-Kerns ein (`src/lib/mock.ts`). Über U
 - `http://localhost:1420/?state=locked&platform=macos&mode=dark`
 - `http://localhost:1420/logbuch?state=unlocked&lang=en`
 - `http://localhost:1420/?state=unlocked&demo=1` (Beispielkonten und drei Monate Buchungen, `src/lib/mock-ledger.ts`)
+- `http://localhost:1420/?state=unlocked&demo=1&ai=claude` (KI-Zuordnung eingeschaltet; die Attrappe `src/lib/mock-ai.ts` sendet nichts, sondern antwortet mit festen Vorschlägen. Statt `claude` geht jeder Anbieter: `claude_code`, `openai`, `gemini`, `mistral`, `ollama`)
 - `&auth=off` (Systemanmeldung nicht verfügbar), `&update=available` (Update simulieren), `&theme=schwarz-weiss`
 
 ## Prüfen und testen
 
 ```bash
 npm run check          # Svelte- und TypeScript-Typen
-npm test               # Sprachdateien, Kategorienamen, Versionsnummern, Updater-Konfiguration
+npm test               # Sprachdateien (auch KI-Texte), Kategorienamen, Versionsnummern, Updater-Konfiguration
 cd src-tauri
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
-cargo test             # Verschlüsselung, Logbuch, Tresor, Konten, Regeln, CSV-Formate, Duplikate
+cargo test             # Verschlüsselung, Logbuch, Tresor, Konten, Regeln, CSV-Formate, Duplikate, KI (Anonymisierung, Vorschläge, Fehler)
 ```
 
 Die GitHub Action **CI** führt das bei jedem Push aus und baut auf `main` zusätzlich Test-Installer für Windows und macOS (unter *Actions* → Lauf → *Artifacts*, ohne Update-Signatur).
@@ -53,6 +54,7 @@ finora/
 │  ├─ routes/              Seiten: Übersicht, umsaetze/, konten/, kategorien/, import/, logbuch/, einstellungen/
 │  ├─ lib/components/      Einrichtung, Sperre, Seitenleiste, Update-Leiste, ⓘ-Erklärung, Dialog
 │  ├─ lib/components/ledger/  Dialoge für Buchung, Konto, Kategorie, Regel; Betrag, Kategorie-Auswahl
+│  ├─ lib/components/ai/   KI-Einstellungen und Dialog (Vorschau, Prüfliste)
 │  ├─ lib/ledger/defaults.json  Standard-Kategorien und -Regeln
 │  ├─ lib/ledger.svelte.ts Konten und Kategorien für alle Seiten, Geld- und Datumsformat
 │  ├─ lib/i18n/locales/    Sprachdateien (en.json ist die Basis)
