@@ -9,6 +9,8 @@
   <a href="https://github.com/Paixent/finora/releases/latest">Download</a> ·
   <a href="docs/IMPORT.md">Import</a> ·
   <a href="docs/KI.md">KI</a> ·
+  <a href="docs/VERTRAEGE.md">Verträge</a> ·
+  <a href="docs/PLANUNG.md">Budgets und Prognose</a> ·
   <a href="docs/SICHERHEIT.md">Sicherheit</a> ·
   <a href="docs/ARCHITEKTUR.md">Architektur</a> ·
   <a href="docs/ENTWICKLUNG.md">Entwicklung</a>
@@ -18,18 +20,23 @@
 
 Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Ausgaben automatisch von der Bank holen, Kategorien zuordnen und daraus Budgets, Prognosen, Warnungen, Rücklagen und Altersvorsorge berechnen. Alle Daten bleiben auf deinem Computer, in einer verschlüsselten Datenbank.
 
-> **Stand: Phase 3 (Kategorien per KI).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen per Regel oder auf Wunsch per KI Kategorien zuordnen und den Monat auf der Übersicht sehen. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
+> **Stand: Phase 4b (Budgets, Hinweise, Prognose).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen per Regel oder auf Wunsch per KI Kategorien zuordnen, Abos, Verträge und Ratenkäufe im Blick behalten, Budgets mit Ampel setzen, vor Minus und auffälligen Abbuchungen gewarnt werden und sehen, wie sich das Geld in den nächsten Monaten entwickelt. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
 
 ## Was Finora heute kann
 
 **Geld im Blick**
 
-- **Übersicht:** Gesamtsaldo, Einnahmen und Ausgaben des Monats im Vergleich zum Vormonat, Ausgaben nach Kategorie, letzte Buchungen.
-- **Konten:** Girokonto, Tagesgeld, Kreditkarte, Bargeld, PayPal, Depot. Jedes Konto führt seinen Saldo, archivierte Konten bleiben erhalten.
+- **Übersicht:** Gesamtsaldo, Einnahmen und Ausgaben des Monats im Vergleich zum Vormonat, Hinweise, der voraussichtliche Stand am Monatsende, Ausgaben nach Kategorie, letzte Buchungen, was in den nächsten 30 Tagen fällig ist.
+- **Konten:** Girokonto, Tagesgeld, Kreditkarte, Bargeld, PayPal, Depot. Jedes Konto führt seinen Saldo, archivierte Konten bleiben erhalten. Beim Girokonto kannst du den Dispo-Rahmen eintragen.
 - **Umsätze:** Suche nach Name, Zweck, IBAN oder Betrag, Filter nach Konto, Kategorie, Zeitraum und Richtung, mehrere Buchungen auf einmal zuordnen, Bargeld-Ausgaben von Hand erfassen.
 - **CSV-Import:** Sparkasse (CSV-CAMT und CSV-MT940), Trade Republic (Beta) und jede andere Bank über eine Spaltenzuordnung. Finora erkennt das Konto an der IBAN, überspringt vorgemerkte Umsätze und zeigt vor dem Import, was neu ist. Jeder Import lässt sich rückgängig machen. Details: [docs/IMPORT.md](docs/IMPORT.md).
 - **Duplikaterkennung:** Wer denselben Zeitraum zweimal importiert, bekommt keine doppelten Buchungen. Ähnliche Buchungen (z. B. von Hand erfasst und später importiert) werden zur Prüfung markiert.
 - **Kategorien und Regeln:** 44 Kategorien mit Unterkategorien und 84 Regeln für häufige Geschäfte in Deutschland sind dabei. Eigene Regeln prüfen Empfänger, Verwendungszweck oder IBAN, optional mit Richtung und Betragsspanne. Änderst du die Kategorie einer Buchung, bietet Finora gleich eine Regel an. Umbuchungen zwischen eigenen Konten erkennt Finora selbst.
+- **Verträge und Abos:** Finora erkennt regelmäßige Zahlungen in deinen Umsätzen (monatlich, vierteljährlich, jährlich und mehr) und schlägt sie als Vertrag vor. Du siehst Fixkosten pro Monat, die nächsten Fälligkeiten, Preiserhöhungen und rechtzeitig vor Ablauf einer Kündigungsfrist eine Erinnerung. Details: [docs/VERTRAEGE.md](docs/VERTRAEGE.md).
+- **Ratenkäufe, „Später bezahlen“ und Kredite:** z. B. Klarna oder PayPal in 3 Raten, Finanzierungen mit Zinsen und Schlussrate. Finora zeigt, wie viele Raten bezahlt sind, wann die nächste fällig ist und wie viel insgesamt noch offen ist.
+- **Budgets mit Ampel:** ein Monatsbetrag pro Kategorie, grün bis 79 %, gelb ab 80 %, rot darüber, mit Strich für „so viel wäre bis heute normal“. Finora schlägt Beträge aus deinen bisherigen Ausgaben vor.
+- **Hinweise:** Warnung, wenn ein Girokonto in den nächsten 30 Tagen ins Minus oder über den Dispo rutscht, bei knappen Budgets, ungewöhnlich hohen und vermutlich doppelten Abbuchungen, Preiserhöhungen und Kündigungsfristen.
+- **Prognose und „Was wäre wenn“:** der voraussichtliche Kontostand für 3 bis 24 Monate aus Verträgen, Raten und dem Durchschnitt der letzten Monate. Änderungen wie Gehaltserhöhung oder neuer Ratenkauf lassen sich ausprobieren, ohne etwas zu speichern. Details: [docs/PLANUNG.md](docs/PLANUNG.md).
 - **KI-Zuordnung (optional):** Was keine Regel erkennt, schlägt eine KI vor: Claude (API oder Claude Code), ChatGPT, Gemini, Mistral oder lokal mit Ollama. Vorher zeigt Finora genau, was gesendet wird; IBANs, Nummern, E-Mail-Adressen und Namen von Privatpersonen ersetzt es durch Platzhalter. Du prüfst jeden Vorschlag, und auf Wunsch entstehen daraus neue Regeln. Details: [docs/KI.md](docs/KI.md).
 
 **Sicherheit und Komfort**
@@ -62,7 +69,8 @@ Die Warnungen erscheinen, weil Finora nicht mit einem kostenpflichtigen Entwickl
 | 2 ✅ | Konten und Umsätze: CSV-Import (Sparkasse, Trade Republic, andere Banken), Bargeld, Duplikaterkennung, Kategorien nach Regeln |
 | 2b | Sparkasse per FinTS (sobald die Produktregistrierung bei der Deutschen Kreditwirtschaft bestätigt ist) |
 | 3 ✅ | Kategorien optional per KI (Claude, Claude Code, ChatGPT, Gemini, Mistral, Ollama) mit Anonymisierung und Vorschau |
-| 4 | Ratenkäufe und BNPL, Abos, Budgets, Warnungen, Prognosen |
+| 4a ✅ | Verträge und Abos (automatisch erkannt), Kündigungsfristen, Ratenkäufe, BNPL und Kredite |
+| 4b ✅ | Budgets mit Ampel, Warnungen (Dispo, ungewöhnliche Ausgaben, doppelte Abbuchungen), Prognosen und „Was wäre wenn“ |
 | 5 | Sparziele, Altersvorsorge, Berichte, PDF- und Excel-Export im Theme-Stil |
 | 6 | Themes und Sprachen als Dateien, Plugin-System (Sandbox) und Marketplace |
 | später | Trade-Republic-PDF und pytr, Belege mit OCR, Android-App, Sync über einen eigenen Raspberry Pi |

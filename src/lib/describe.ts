@@ -34,7 +34,7 @@ export function describe(entry: LogEntry): string {
   const d = (entry.details ?? {}) as Record<string, unknown>;
   const p: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(d)) {
-    p[k] = typeof v === 'object' ? JSON.stringify(v) : String(v);
+    p[k] = typeof v === 'object' ? JSON.stringify(v) : typeof v === 'number' ? v : String(v);
   }
   switch (entry.action) {
     case 'security.unlocked':
@@ -90,6 +90,25 @@ export function describe(entry: LogEntry): string {
     case 'transaction.deleted':
       p.amount = formatMoney(Number(d.amount ?? 0));
       p.date = formatDay(String(d.date ?? ''));
+      break;
+    case 'contract.created':
+    case 'contract.updated':
+      p.amount = formatMoney(Number(d.amount ?? 0));
+      if (has(`contracts.interval.${d.interval}`)) p.interval = t(`contracts.interval.${d.interval}`);
+      if (has(`contracts.kind.${d.kind}`)) p.kind = t(`contracts.kind.${d.kind}`);
+      break;
+    case 'plan.created':
+    case 'plan.updated':
+      p.total = formatMoney(Number(d.total ?? 0));
+      if (has(`plans.kind.${d.kind}`)) p.kind = t(`plans.kind.${d.kind}`);
+      break;
+    case 'budget.saved':
+    case 'budget.deleted':
+      p.category = category(String(d.category ?? '')) ? categoryPath(String(d.category)) : '–';
+      p.amount = formatMoney(Number(d.amount ?? 0));
+      break;
+    case 'alert.dismissed':
+      if (has(`alerts.kind.${d.kind}`)) p.kind = t(`alerts.kind.${d.kind}`);
       break;
   }
   const key = `log.${entry.action}`;

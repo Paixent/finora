@@ -30,6 +30,8 @@ Ohne Tauri springt eine Attrappe des Rust-Kerns ein (`src/lib/mock.ts`). Über U
 - `http://localhost:1420/?state=locked&platform=macos&mode=dark`
 - `http://localhost:1420/logbuch?state=unlocked&lang=en`
 - `http://localhost:1420/?state=unlocked&demo=1` (Beispielkonten und drei Monate Buchungen, `src/lib/mock-ledger.ts`)
+- `http://localhost:1420/vertraege?state=unlocked&demo=1` (Verträge, erkannte Abos und Ratenkäufe; die Attrappe `src/lib/mock-commitments.ts` rechnet vereinfacht wie der Rust-Kern)
+- `http://localhost:1420/budgets?state=unlocked&demo=1` und `/prognose?…` (Budgets, Hinweise und Prognose aus `src/lib/mock-planning.ts`, ebenfalls vereinfacht)
 - `http://localhost:1420/?state=unlocked&demo=1&ai=claude` (KI-Zuordnung eingeschaltet; die Attrappe `src/lib/mock-ai.ts` sendet nichts, sondern antwortet mit festen Vorschlägen. Statt `claude` geht jeder Anbieter: `claude_code`, `openai`, `gemini`, `mistral`, `ollama`)
 - `&auth=off` (Systemanmeldung nicht verfügbar), `&update=available` (Update simulieren), `&theme=schwarz-weiss`
 

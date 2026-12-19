@@ -65,3 +65,74 @@ test('KI: Texte für alle Anbieter, Fehlergründe und Stufen', () => {
   ];
   assert.deepEqual(keys.filter((k) => !(k in base)), []);
 });
+
+test('Verträge: Texte für alle Rhythmen, Arten, Fristen, Fehler und Logbuch-Einträge', () => {
+  const rust = new URL('../src-tauri/src/', import.meta.url);
+  const read = (f) => readFileSync(new URL(f, rust), 'utf8');
+  // Werte aus den as_str-Funktionen der Rust-Enums
+  const values = (file, from) => {
+    const text = read(file);
+    const start = text.indexOf(from);
+    const body = text.slice(start, text.indexOf('\n    }\n', start));
+    return [...body.matchAll(/Self::\w+ => "([a-z_]+)"/g)].map((m) => m[1]);
+  };
+  const intervals = values('ledger/recurring.rs', 'impl Interval');
+  const kinds = values('ledger/recurring.rs', 'impl ContractKind');
+  const plans = values('ledger/plans.rs', 'impl PlanKind');
+  const units = values('ledger/contracts.rs', 'impl NoticeUnit');
+  assert.equal(intervals.length, 6, 'Rhythmen in recurring.rs gefunden');
+  assert.equal(kinds.length, 7, 'Vertragsarten in recurring.rs gefunden');
+  assert.equal(plans.length, 3, 'Ratenarten in plans.rs gefunden');
+  assert.equal(units.length, 3, 'Fristeinheiten in contracts.rs gefunden');
+  const fields = new Set(
+    ['ledger/contracts.rs', 'ledger/plans.rs', 'ledger/recurring.rs'].flatMap((f) =>
+      [...read(f).matchAll(/Invalid\("([a-z_]+)"\)/g)].map((m) => m[1])
+    )
+  );
+  const actions = [...read('commands/commitments.rs').matchAll(/"((?:contract|plan)\.[a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(actions.length >= 8, 'Logbuch-Aktionen in commitments.rs gefunden');
+  const keys = [
+    ...intervals.map((i) => `contracts.interval.${i}`),
+    ...kinds.map((k) => `contracts.kind.${k}`),
+    ...plans.map((k) => `plans.kind.${k}`),
+    ...units.map((u) => `contracts.notice.${u}`),
+    ...[...fields].map((f) => `errors.invalid.${f}`),
+    ...actions.map((a) => `log.${a}`),
+    'logbook.category.contracts'
+  ];
+  assert.deepEqual(keys.filter((k) => !(k in base)), []);
+});
+
+test('Planung: Texte für Hinweise, Stufen, Budget-Ampel, Fehler und Logbuch-Einträge', () => {
+  const rust = new URL('../src-tauri/src/', import.meta.url);
+  const read = (f) => readFileSync(new URL(f, rust), 'utf8');
+  // Varianten der serde-Enums (snake_case)
+  const variants = (file, name) => {
+    const text = read(file);
+    const start = text.indexOf(`pub enum ${name}`);
+    const body = text.slice(text.indexOf('{', start) + 1, text.indexOf('}', start));
+    return [...body.matchAll(/^\s*([A-Z]\w*),?$/gm)].map((m) => m[1].replace(/(?<!^)([A-Z])/g, '_$1').toLowerCase());
+  };
+  const kinds = variants('ledger/alerts.rs', 'Kind');
+  const levels = variants('ledger/alerts.rs', 'Level');
+  const status = variants('ledger/budgets.rs', 'Status');
+  assert.equal(kinds.length, 6, 'Arten in alerts.rs gefunden');
+  assert.equal(levels.length, 3, 'Stufen in alerts.rs gefunden');
+  assert.equal(status.length, 3, 'Ampel in budgets.rs gefunden');
+  const fields = new Set(
+    ['ledger/budgets.rs', 'ledger/forecast.rs', 'ledger/alerts.rs', 'ledger/accounts.rs'].flatMap((f) =>
+      [...read(f).matchAll(/Invalid\("([a-z_]+)"\)/g)].map((m) => m[1])
+    )
+  );
+  const actions = [...read('commands/planning.rs').matchAll(/"((?:budget|alert)\.[a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(actions.length >= 4, 'Logbuch-Aktionen in planning.rs gefunden');
+  const keys = [
+    ...kinds.map((k) => `alerts.kind.${k}`),
+    ...levels.map((l) => `alerts.level.${l}`),
+    ...status.map((s) => `budgets.status.${s}`),
+    ...[...fields].map((f) => `errors.invalid.${f}`),
+    ...actions.map((a) => `log.${a}`),
+    'logbook.category.planning'
+  ];
+  assert.deepEqual(keys.filter((k) => !(k in base)), []);
+});

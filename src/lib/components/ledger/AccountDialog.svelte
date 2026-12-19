@@ -26,6 +26,7 @@
   let institution = $state('');
   let iban = $state('');
   let balanceText = $state('');
+  let overdraftText = $state('');
   let archived = $state(false);
   let error = $state<string | null>(null);
   let busy = $state(false);
@@ -40,6 +41,7 @@
     institution = account?.institution ?? preset?.institution ?? '';
     iban = formatIban(account?.iban ?? preset?.iban ?? '');
     balanceText = account ? moneyInput(account.balance) : '';
+    overdraftText = account?.overdraftLimit ? moneyInput(account.overdraftLimit) : '';
     archived = account?.archived ?? false;
   });
 
@@ -51,6 +53,11 @@
       error = t('errors.invalid.amount');
       return;
     }
+    const overdraft = overdraftText.trim() ? parseMoney(overdraftText) : 0;
+    if (overdraft === null) {
+      error = t('errors.invalid.overdraft');
+      return;
+    }
     busy = true;
     try {
       let saved = await api.saveAccount({
@@ -60,7 +67,8 @@
         institution,
         iban,
         archived,
-        openingBalance: account ? null : (balance ?? 0)
+        openingBalance: account ? null : (balance ?? 0),
+        overdraftLimit: kind === 'giro' ? Math.abs(overdraft) : 0
       });
       if (account && balance !== null && balance !== account.balance) {
         saved = await api.setAccountBalance(account.id, balance);
@@ -125,6 +133,15 @@
       </span>
       <input id="acc-balance" type="text" inputmode="decimal" bind:value={balanceText} placeholder="0,00" />
     </div>
+    {#if kind === 'giro'}
+      <div class="field">
+        <span class="with-info">
+          <label for="acc-overdraft">{t('accounts.field.overdraft')}</label>
+          <InfoTip topic={t('accounts.field.overdraft')} text={t('accounts.field.overdraft.info')} />
+        </span>
+        <input id="acc-overdraft" type="text" inputmode="decimal" bind:value={overdraftText} placeholder={t('accounts.placeholder.overdraft')} />
+      </div>
+    {/if}
     {#if account}
       <label class="check">
         <input type="checkbox" bind:checked={archived} />

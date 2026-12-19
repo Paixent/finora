@@ -136,6 +136,73 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX idx_categories_parent ON categories (parent_id);
     CREATE INDEX idx_rules_category ON rules (category_id);
     "#,
+    // 3: Verträge und Abos, Ratenkäufe, ignorierte Vorschläge für wiederkehrende Zahlungen.
+    r#"
+    CREATE TABLE contracts (
+        id             TEXT PRIMARY KEY,
+        name           TEXT NOT NULL,
+        kind           TEXT NOT NULL,
+        account_id     TEXT REFERENCES accounts (id),
+        category_id    TEXT REFERENCES categories (id),
+        amount         INTEGER NOT NULL,
+        interval       TEXT NOT NULL,
+        next_date      TEXT,
+        match_pattern  TEXT,
+        term_end       TEXT,
+        notice_value   INTEGER,
+        notice_unit    TEXT,
+        renewal_months INTEGER,
+        note           TEXT,
+        ended_at       TEXT,
+        created_at     TEXT NOT NULL,
+        updated_at     TEXT NOT NULL,
+        deleted_at     TEXT
+    );
+
+    CREATE TABLE plans (
+        id           TEXT PRIMARY KEY,
+        name         TEXT NOT NULL,
+        kind         TEXT NOT NULL,
+        provider     TEXT,
+        account_id   TEXT REFERENCES accounts (id),
+        category_id  TEXT REFERENCES categories (id),
+        principal    INTEGER,
+        installment  INTEGER NOT NULL,
+        count        INTEGER NOT NULL,
+        final_amount INTEGER,
+        first_date   TEXT NOT NULL,
+        interval     TEXT NOT NULL,
+        paid_off_at  TEXT,
+        note         TEXT,
+        created_at   TEXT NOT NULL,
+        updated_at   TEXT NOT NULL,
+        deleted_at   TEXT
+    );
+
+    CREATE TABLE recurring_dismissed (
+        key        TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL
+    );
+    "#,
+    // 4: Budgets je Kategorie, Dispo-Rahmen der Konten, ausgeblendete Warnungen.
+    r#"
+    ALTER TABLE accounts ADD COLUMN overdraft_limit INTEGER;
+
+    CREATE TABLE budgets (
+        id          TEXT PRIMARY KEY,
+        category_id TEXT NOT NULL REFERENCES categories (id),
+        amount      INTEGER NOT NULL,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL,
+        deleted_at  TEXT
+    );
+    CREATE INDEX idx_budgets_category ON budgets (category_id);
+
+    CREATE TABLE alerts_dismissed (
+        key        TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL
+    );
+    "#,
 ];
 
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;

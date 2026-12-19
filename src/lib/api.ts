@@ -13,10 +13,18 @@ import type {
   AiSettings,
   AiSettingsView,
   AiTestResult,
+  Alert,
   ApiError,
+  Budget,
+  BudgetInput,
+  BudgetSuggestion,
   Category,
   CategoryInput,
+  CommitmentsSummary,
   Config,
+  Contract,
+  ContractInput,
+  Forecast,
   ImportPreview,
   ImportRecord,
   ImportResult,
@@ -25,9 +33,13 @@ import type {
   LogPage,
   Mapping,
   Overview,
+  Plan,
+  PlanInput,
+  RecurringSuggestion,
   Rule,
   RuleInput,
   RuleTest,
+  Scenario,
   SecurityInfo,
   Status,
   Transaction,
@@ -114,7 +126,28 @@ export const api = {
     call<AiPreview>('ai_prepare', { input: { labels, ids } }),
   aiRun: (id: string) => call<AiRunResult>('ai_run', { id }),
   aiApply: (items: { ids: string[]; categoryId: string }[], rules: RuleInput[]) =>
-    call<AiApplyResult>('ai_apply', { input: { items, rules } })
+    call<AiApplyResult>('ai_apply', { input: { items, rules } }),
+
+  contracts: () => call<Contract[]>('contracts_list'),
+  /** `dismiss`: Schlüssel eines übernommenen Vorschlags, der dann verschwindet */
+  saveContract: (input: ContractInput, dismiss: string | null = null) =>
+    call<Contract>('contract_save', { input, dismiss }),
+  deleteContract: (id: string) => call<void>('contract_delete', { id }),
+  recurringSuggestions: () => call<RecurringSuggestion[]>('recurring_suggestions'),
+  dismissSuggestion: (key: string, name: string) => call<void>('recurring_dismiss', { key, name }),
+  resetSuggestions: () => call<number>('recurring_reset'),
+  plans: () => call<Plan[]>('plans_list'),
+  savePlan: (input: PlanInput) => call<Plan>('plan_save', { input }),
+  deletePlan: (id: string) => call<void>('plan_delete', { id }),
+  commitments: () => call<CommitmentsSummary>('commitments_summary'),
+  budgets: (month: string) => call<Budget[]>('budgets_list', { month }),
+  budgetSuggestions: () => call<BudgetSuggestion[]>('budget_suggestions'),
+  saveBudget: (input: BudgetInput) => call<Budget>('budget_save', { input }),
+  deleteBudget: (id: string) => call<void>('budget_delete', { id }),
+  forecast: (months: number, scenarios: Scenario[] = []) => call<Forecast>('forecast', { months, scenarios }),
+  alerts: () => call<Alert[]>('alerts_list'),
+  dismissAlert: (key: string) => call<void>('alert_dismiss', { key }),
+  resetAlerts: () => call<number>('alerts_reset')
 };
 
 /** Fortschritt einer KI-Anfrage in mehreren Teilen. */

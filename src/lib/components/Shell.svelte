@@ -18,6 +18,9 @@
     { href: '/umsaetze', icon: 'swap', key: 'nav.transactions' },
     { href: '/konten', icon: 'wallet', key: 'nav.accounts' },
     { href: '/kategorien', icon: 'tag', key: 'nav.categories' },
+    { href: '/vertraege', icon: 'calendar', key: 'nav.contracts' },
+    { href: '/budgets', icon: 'gauge', key: 'nav.budgets' },
+    { href: '/prognose', icon: 'trend', key: 'nav.forecast' },
     { href: '/import', icon: 'upload', key: 'nav.import' },
     { href: '/logbuch', icon: 'list', key: 'nav.logbook', gap: true },
     { href: '/einstellungen', icon: 'sliders', key: 'nav.settings' }

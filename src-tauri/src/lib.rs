@@ -2,7 +2,8 @@
 //!
 //! Rust-Kern der Desktop-App: verschlüsselte Datenbank, Anmeldung über das
 //! Betriebssystem, Logbuch, automatische Updates, Konten, Buchungen, Kategorien,
-//! Regeln, Import von Kontoauszügen und Zuordnung per KI.
+//! Regeln, Import von Kontoauszügen, Zuordnung per KI, Verträge und Ratenkäufe,
+//! Budgets, Warnungen und Prognosen.
 
 mod ai;
 mod auth;
@@ -91,6 +92,24 @@ pub fn run() {
             commands::ai::ai_prepare,
             commands::ai::ai_run,
             commands::ai::ai_apply,
+            commands::commitments::contracts_list,
+            commands::commitments::contract_save,
+            commands::commitments::contract_delete,
+            commands::commitments::recurring_suggestions,
+            commands::commitments::recurring_dismiss,
+            commands::commitments::recurring_reset,
+            commands::commitments::plans_list,
+            commands::commitments::plan_save,
+            commands::commitments::plan_delete,
+            commands::commitments::commitments_summary,
+            commands::planning::budgets_list,
+            commands::planning::budget_suggestions,
+            commands::planning::budget_save,
+            commands::planning::budget_delete,
+            commands::planning::forecast,
+            commands::planning::alerts_list,
+            commands::planning::alert_dismiss,
+            commands::planning::alerts_reset,
         ])
         .run(tauri::generate_context!())
         .expect("Finora konnte nicht gestartet werden");

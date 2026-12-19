@@ -1,7 +1,9 @@
 //! Befehle, die die Oberfläche aufrufen kann (`invoke(...)`).
 
 pub mod ai;
+pub mod commitments;
 pub mod ledger;
+pub mod planning;
 
 use std::fs;
 use std::path::PathBuf;
