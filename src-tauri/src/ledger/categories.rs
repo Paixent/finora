@@ -240,6 +240,7 @@ pub fn delete(conn: &Connection, id: &str) -> Result<DeleteResult> {
                 params![cid, cat.parent_id, ts],
             )?;
         }
+        super::budgets::move_category(&tx, cid, cat.parent_id.as_deref())?;
         result.categories += tx.execute(
             "UPDATE categories SET deleted_at = ?2, updated_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
             params![cid, ts],

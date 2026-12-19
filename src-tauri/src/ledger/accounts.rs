@@ -58,6 +58,8 @@ pub struct Account {
     pub opening_balance: i64,
     pub color: Option<String>,
     pub archived: bool,
+    /// Dispo- bzw. Kreditrahmen in Cent (positiv), falls eingetragen.
+    pub overdraft_limit: Option<i64>,
     /// Aktueller Kontostand in Cent.
     pub balance: i64,
     pub transaction_count: i64,
@@ -80,11 +82,13 @@ pub struct AccountInput {
     pub archived: Option<bool>,
     /// Nur beim Anlegen: aktueller Kontostand in Cent (wird zum Anfangssaldo).
     pub opening_balance: Option<i64>,
+    /// Dispo-Rahmen in Cent. `None` = unverändert, `0` = keiner.
+    pub overdraft_limit: Option<i64>,
 }
 
 const SELECT: &str = "
     SELECT a.id, a.name, a.kind, a.institution, a.iban, a.currency, a.opening_balance,
-           a.color, a.archived, a.created_at,
+           a.color, a.archived, a.created_at, a.overdraft_limit,
            a.opening_balance + COALESCE(SUM(t.amount), 0),
            COUNT(t.id),
            MAX(t.booking_date)
@@ -104,9 +108,10 @@ fn from_row(r: &Row<'_>) -> rusqlite::Result<Account> {
         color: r.get(7)?,
         archived: r.get::<_, i64>(8)? != 0,
         created_at: r.get(9)?,
-        balance: r.get(10)?,
-        transaction_count: r.get(11)?,
-        last_booking: r.get(12)?,
+        overdraft_limit: r.get(10)?,
+        balance: r.get(11)?,
+        transaction_count: r.get(12)?,
+        last_booking: r.get(13)?,
     })
 }
 
@@ -171,6 +176,12 @@ fn validate(input: &AccountInput) -> Result<(String, Option<String>, String)> {
     if currency.len() != 3 || !currency.chars().all(|c| c.is_ascii_uppercase()) {
         return Err(FinoraError::Invalid("currency"));
     }
+    if input
+        .overdraft_limit
+        .is_some_and(|l| !(0..=100_000_000_000).contains(&l))
+    {
+        return Err(FinoraError::Invalid("overdraft"));
+    }
     Ok((name, iban, currency))
 }
 
@@ -185,7 +196,9 @@ pub fn save(conn: &Connection, input: AccountInput) -> Result<Account> {
         Some(id) => {
             let changed = conn.execute(
                 "UPDATE accounts SET name = ?2, kind = ?3, institution = ?4, iban = ?5,
-                        currency = ?6, color = ?7, archived = COALESCE(?8, archived), updated_at = ?9
+                        currency = ?6, color = ?7, archived = COALESCE(?8, archived), updated_at = ?9,
+                        overdraft_limit = CASE WHEN ?10 IS NULL THEN overdraft_limit
+                                               WHEN ?10 = 0 THEN NULL ELSE ?10 END
                  WHERE id = ?1 AND deleted_at IS NULL",
                 params![
                     id,
@@ -196,7 +209,8 @@ pub fn save(conn: &Connection, input: AccountInput) -> Result<Account> {
                     currency,
                     color,
                     input.archived.map(i64::from),
-                    ts
+                    ts,
+                    input.overdraft_limit
                 ],
             )?;
             if changed == 0 {
@@ -213,8 +227,8 @@ pub fn save(conn: &Connection, input: AccountInput) -> Result<Account> {
             )?;
             conn.execute(
                 "INSERT INTO accounts (id, name, kind, institution, iban, currency, opening_balance,
-                                       color, sort_order, archived, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?10)",
+                                       color, sort_order, archived, created_at, updated_at, overdraft_limit)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?10, ?11)",
                 params![
                     id,
                     name,
@@ -225,7 +239,8 @@ pub fn save(conn: &Connection, input: AccountInput) -> Result<Account> {
                     input.opening_balance.unwrap_or(0),
                     color,
                     order,
-                    ts
+                    ts,
+                    input.overdraft_limit.filter(|l| *l > 0)
                 ],
             )?;
             get(conn, &id)

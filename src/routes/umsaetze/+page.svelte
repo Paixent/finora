@@ -39,7 +39,7 @@
       : ((params.get('zeitraum') as Period) ?? (params.get('kategorie') || params.get('import') ? 'all' : 'month'))
   );
   let direction = $state<Direction | ''>((params.get('richtung') as Direction | null) ?? '');
-  let search = $state('');
+  let search = $state(params.get('suche') ?? '');
 
   let items = $state<Transaction[]>([]);
   let total = $state(0);

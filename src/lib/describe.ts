@@ -102,6 +102,14 @@ export function describe(entry: LogEntry): string {
       p.total = formatMoney(Number(d.total ?? 0));
       if (has(`plans.kind.${d.kind}`)) p.kind = t(`plans.kind.${d.kind}`);
       break;
+    case 'budget.saved':
+    case 'budget.deleted':
+      p.category = category(String(d.category ?? '')) ? categoryPath(String(d.category)) : '–';
+      p.amount = formatMoney(Number(d.amount ?? 0));
+      break;
+    case 'alert.dismissed':
+      if (has(`alerts.kind.${d.kind}`)) p.kind = t(`alerts.kind.${d.kind}`);
+      break;
   }
   const key = `log.${entry.action}`;
   return has(key) ? t(key, p) : entry.action;

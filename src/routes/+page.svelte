@@ -3,13 +3,15 @@
   import { api } from '$lib/api';
   import { t } from '$lib/i18n/index.svelte';
   import { categoryColor, categoryName, currentMonth, dayHeading, formatDay, formatMoney, ledger, monthLabel, monthRange } from '$lib/ledger.svelte';
-  import type { CommitmentsSummary, Overview, Transaction } from '$lib/types';
+  import type { Alert, CommitmentsSummary, ForecastMonth, Overview, Transaction } from '$lib/types';
   import Icon from '$lib/components/Icon.svelte';
   import CategoryPill from '$lib/components/ledger/CategoryPill.svelte';
   import Money from '$lib/components/ledger/Money.svelte';
   import TransactionDialog from '$lib/components/ledger/TransactionDialog.svelte';
   import AiDialog from '$lib/components/ai/AiDialog.svelte';
   import { aiReady } from '$lib/ai.svelte';
+  import { alertHref, alertIcon, alertText, alertTitle } from '$lib/planning.svelte';
+  import InfoTip from '$lib/components/InfoTip.svelte';
 
   const hour = new Date().getHours();
   const greeting = hour < 11 ? 'overview.greeting.morning' : hour < 18 ? 'overview.greeting.day' : 'overview.greeting.evening';
@@ -61,6 +63,42 @@
     if (hasAccounts) loadCommitments();
   });
 
+  // Hinweise und Prognose gelten immer ab heute.
+  let alerts = $state<Alert[]>([]);
+  let monthEnd = $state<ForecastMonth | null>(null);
+  let showAllAlerts = $state(false);
+
+  async function loadWatch() {
+    try {
+      const [list, forecast] = await Promise.all([api.alerts(), api.forecast(1)]);
+      alerts = list;
+      monthEnd = forecast.months[0] ?? null;
+    } catch {
+      alerts = [];
+      monthEnd = null;
+    }
+  }
+
+  $effect(() => {
+    if (hasAccounts) loadWatch();
+  });
+
+  async function dismissAlert(a: Alert) {
+    alerts = alerts.filter((x) => x.key !== a.key);
+    try {
+      await api.dismissAlert(a.key);
+    } catch {
+      loadWatch();
+    }
+  }
+
+  async function resetAlerts() {
+    await api.resetAlerts().catch(() => 0);
+    loadWatch();
+  }
+
+  const visibleAlerts = $derived(showAllAlerts ? alerts : alerts.slice(0, 4));
+
   const hasCommitments = $derived(!!commitments && (commitments.contracts > 0 || commitments.openPlans > 0));
 
   /** Veränderung zum Vormonat in Prozent, `null` ohne Vergleichswert. */
@@ -76,6 +114,7 @@
   function refresh() {
     load();
     loadCommitments();
+    loadWatch();
   }
 
   function open(tx: Transaction) {
@@ -158,6 +197,47 @@
         <a class="go" href="/vertraege">{t('overview.commitments.review')} <Icon name="arrow" size={14} /></a>
       </span>
     </div>
+  {/if}
+
+  {#if offset === 0}
+    <section class="watch" aria-labelledby="watch-title">
+      <div class="sec-head">
+        <h2 id="watch-title" class="with-info">{t('alerts.title')}<InfoTip topic={t('alerts.title')} text={t('alerts.info')} /></h2>
+        {#if monthEnd}
+          <a href="/prognose" class="teaser">
+            {t('overview.forecast', { month: monthLabel(monthEnd.month), amount: formatMoney(monthEnd.balance) })}
+            <Icon name="arrow" size={14} />
+          </a>
+        {/if}
+      </div>
+      {#if alerts.length}
+        <ul class="watch-list">
+          {#each visibleAlerts as a (a.key)}
+            <li class={a.level}>
+              <span class="badge-icon" title={t(`alerts.level.${a.level}`)}>
+                <Icon name={alertIcon[a.kind]} size={16} />
+                <span class="visually-hidden">{t(`alerts.level.${a.level}`)}:</span>
+              </span>
+              <a href={alertHref(a)}>
+                <strong>{alertTitle(a)}</strong>
+                <span class="muted">{alertText(a)}</span>
+              </a>
+              <button class="dismiss" aria-label={t('alerts.dismiss')} title={t('alerts.dismiss')} onclick={() => dismissAlert(a)}>
+                <Icon name="x" size={15} />
+              </button>
+            </li>
+          {/each}
+        </ul>
+        {#if alerts.length > 4}
+          <button class="link-btn more" onclick={() => (showAllAlerts = !showAllAlerts)}>
+            {showAllAlerts ? t('alerts.less') : t('alerts.more', { count: alerts.length - 4 })}
+          </button>
+        {/if}
+      {:else}
+        <p class="muted quiet">{t('alerts.none')}</p>
+      {/if}
+      <button class="link-btn more reset" onclick={resetAlerts}>{t('alerts.reset')}</button>
+    </section>
   {/if}
 
   <div class="columns">
@@ -258,32 +338,12 @@
             <dd>{formatMoney(commitments.debt)}</dd>
           </div>
         </dl>
-        {#if commitments.reminders.length || commitments.priceChanges.length || commitments.suggestions}
+        {#if commitments.suggestions}
           <ul class="alerts">
-            {#each commitments.reminders.slice(0, 3) as r (r.id)}
-              <li class="warn">
-                <Icon name="alert" size={15} />
-                <a href="/vertraege">{t('overview.commitments.reminder', { name: r.name, date: formatDay(r.cancelBy, 'short') })}</a>
-              </li>
-            {/each}
-            {#each commitments.priceChanges.slice(0, 3) as c (c.id)}
-              <li>
-                <Icon name="info" size={15} />
-                <a href="/vertraege">
-                  {t('overview.commitments.priceChange', {
-                    name: c.name,
-                    current: formatMoney(Math.abs(c.current)),
-                    previous: formatMoney(Math.abs(c.previous))
-                  })}
-                </a>
-              </li>
-            {/each}
-            {#if commitments.suggestions}
-              <li>
-                <Icon name="calendar" size={15} />
-                <a href="/vertraege">{t('overview.commitments.suggestions', { count: commitments.suggestions })}</a>
-              </li>
-            {/if}
+            <li>
+              <Icon name="calendar" size={15} />
+              <a href="/vertraege">{t('overview.commitments.suggestions', { count: commitments.suggestions })}</a>
+            </li>
           </ul>
         {/if}
       </section>
@@ -560,7 +620,8 @@
     margin-top: 44px;
   }
 
-  .columns h2 {
+  .columns h2,
+  .watch h2 {
     margin-bottom: 14px;
     font-size: var(--text-m);
   }
@@ -729,10 +790,6 @@
     font-size: var(--text-s);
   }
 
-  .alerts li.warn {
-    color: var(--warn);
-  }
-
   .alerts a {
     color: inherit;
     text-decoration: none;
@@ -740,6 +797,99 @@
 
   .alerts a:hover {
     text-decoration: underline;
+  }
+
+  .watch {
+    margin-top: 32px;
+  }
+
+  .with-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .teaser {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .watch-list li {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .badge-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+
+  .watch-list li.danger .badge-icon {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .watch-list li.warn .badge-icon {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  .watch-list a {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .watch-list a strong {
+    font-weight: 600;
+  }
+
+  .watch-list a .muted {
+    font-size: var(--text-s);
+  }
+
+  .watch-list a:hover strong {
+    color: var(--accent);
+  }
+
+  .dismiss {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: none;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+
+  .dismiss:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  .more {
+    margin-top: 6px;
+    font-size: var(--text-s);
+  }
+
+  .more.reset {
+    display: block;
+    color: var(--ink-3);
   }
 
   .quiet {

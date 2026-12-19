@@ -406,6 +406,11 @@
     font-size: var(--text-xs);
   }
 
+  /* Der ⓘ-Knopf soll die Zeile nicht höher machen. */
+  .stat .with-info {
+    height: 18px;
+  }
+
   .with-info {
     display: inline-flex;
     align-items: center;

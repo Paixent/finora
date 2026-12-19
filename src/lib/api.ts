@@ -13,13 +13,18 @@ import type {
   AiSettings,
   AiSettingsView,
   AiTestResult,
+  Alert,
   ApiError,
+  Budget,
+  BudgetInput,
+  BudgetSuggestion,
   Category,
   CategoryInput,
   CommitmentsSummary,
   Config,
   Contract,
   ContractInput,
+  Forecast,
   ImportPreview,
   ImportRecord,
   ImportResult,
@@ -34,6 +39,7 @@ import type {
   Rule,
   RuleInput,
   RuleTest,
+  Scenario,
   SecurityInfo,
   Status,
   Transaction,
@@ -133,7 +139,15 @@ export const api = {
   plans: () => call<Plan[]>('plans_list'),
   savePlan: (input: PlanInput) => call<Plan>('plan_save', { input }),
   deletePlan: (id: string) => call<void>('plan_delete', { id }),
-  commitments: () => call<CommitmentsSummary>('commitments_summary')
+  commitments: () => call<CommitmentsSummary>('commitments_summary'),
+  budgets: (month: string) => call<Budget[]>('budgets_list', { month }),
+  budgetSuggestions: () => call<BudgetSuggestion[]>('budget_suggestions'),
+  saveBudget: (input: BudgetInput) => call<Budget>('budget_save', { input }),
+  deleteBudget: (id: string) => call<void>('budget_delete', { id }),
+  forecast: (months: number, scenarios: Scenario[] = []) => call<Forecast>('forecast', { months, scenarios }),
+  alerts: () => call<Alert[]>('alerts_list'),
+  dismissAlert: (key: string) => call<void>('alert_dismiss', { key }),
+  resetAlerts: () => call<number>('alerts_reset')
 };
 
 /** Fortschritt einer KI-Anfrage in mehreren Teilen. */

@@ -98,6 +98,8 @@ export interface Account {
   openingBalance: number;
   color: string | null;
   archived: boolean;
+  /** Dispo-Rahmen in Cent (positiv), falls eingetragen */
+  overdraftLimit: number | null;
   /** Cent */
   balance: number;
   transactionCount: number;
@@ -115,6 +117,8 @@ export interface AccountInput {
   color?: string | null;
   archived?: boolean;
   openingBalance?: number | null;
+  /** Dispo-Rahmen in Cent; 0 = keiner, weglassen = unverändert */
+  overdraftLimit?: number | null;
 }
 
 export type CategoryKind = 'expense' | 'income' | 'transfer';
@@ -547,4 +551,88 @@ export interface CommitmentsSummary {
   reminders: { id: string; name: string; cancelBy: string; termEnd: string | null; daysLeft: number }[];
   priceChanges: { id: string; name: string; previous: number; current: number; date: string }[];
   suggestions: number;
+}
+
+export type BudgetStatus = 'ok' | 'warn' | 'over';
+
+export interface Budget {
+  id: string;
+  categoryId: string;
+  /** Budget pro Monat in Cent (positiv) */
+  amount: number;
+  /** Im Monat ausgegeben (positiv) */
+  spent: number;
+  percent: number;
+  status: BudgetStatus;
+  /** Durchschnitt der drei Monate davor (positiv) */
+  average: number;
+  /** Vergangener Anteil des Monats in Prozent */
+  elapsed: number;
+}
+
+export interface BudgetInput {
+  id?: string | null;
+  categoryId: string;
+  amount: number;
+}
+
+export interface BudgetSuggestion {
+  categoryId: string;
+  average: number;
+  amount: number;
+}
+
+export interface Scenario {
+  label: string;
+  /** Cent pro Monat, negativ = Ausgabe */
+  amount: number;
+  /** YYYY-MM */
+  start: string;
+  /** null = dauerhaft, 1 = einmalig */
+  months: number | null;
+}
+
+export interface ForecastBasis {
+  balance: number;
+  monthsUsed: number;
+  avgIncome: number;
+  avgExpense: number;
+  fixedIncome: number;
+  fixedExpense: number;
+  plans: number;
+  variableIncome: number;
+  variableExpense: number;
+}
+
+export interface ForecastMonth {
+  month: string;
+  fixedIncome: number;
+  fixedExpense: number;
+  plans: number;
+  variableIncome: number;
+  variableExpense: number;
+  scenarios: number;
+  net: number;
+  balance: number;
+  baseBalance: number;
+}
+
+export interface Forecast {
+  today: string;
+  basis: ForecastBasis;
+  months: ForecastMonth[];
+}
+
+export type AlertKind = 'overdraft' | 'budget' | 'unusual' | 'duplicate' | 'price' | 'cancel';
+
+export interface Alert {
+  key: string;
+  kind: AlertKind;
+  level: 'danger' | 'warn' | 'info';
+  date: string;
+  /** Konto-, Vertrags- oder Empfängername; bei Budgets die Kategorie-ID */
+  name: string;
+  amount: number;
+  other: number | null;
+  ids: string[];
 }

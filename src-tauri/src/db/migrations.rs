@@ -184,6 +184,25 @@ const MIGRATIONS: &[&str] = &[
         created_at TEXT NOT NULL
     );
     "#,
+    // 4: Budgets je Kategorie, Dispo-Rahmen der Konten, ausgeblendete Warnungen.
+    r#"
+    ALTER TABLE accounts ADD COLUMN overdraft_limit INTEGER;
+
+    CREATE TABLE budgets (
+        id          TEXT PRIMARY KEY,
+        category_id TEXT NOT NULL REFERENCES categories (id),
+        amount      INTEGER NOT NULL,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL,
+        deleted_at  TEXT
+    );
+    CREATE INDEX idx_budgets_category ON budgets (category_id);
+
+    CREATE TABLE alerts_dismissed (
+        key        TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL
+    );
+    "#,
 ];
 
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;

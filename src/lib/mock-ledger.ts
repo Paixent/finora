@@ -152,9 +152,9 @@ function tx(accountId: string, date: string, amount: number, counterparty: strin
 }
 
 function seedDemo() {
-  const giro = { id: id(), name: 'Sparkasse Girokonto', kind: 'giro' as const, institution: 'Sparkasse', iban: 'DE89370400440532013000', currency: 'EUR', openingBalance: 184_250, color: null, archived: false, createdAt: stamp() };
-  const tagesgeld = { id: id(), name: 'Tagesgeld', kind: 'savings' as const, institution: 'Trade Republic', iban: 'DE02120300000000202051', currency: 'EUR', openingBalance: 850_000, color: null, archived: false, createdAt: stamp() };
-  const bar = { id: id(), name: 'Bargeld', kind: 'cash' as const, institution: null, iban: null, currency: 'EUR', openingBalance: 6_000, color: null, archived: false, createdAt: stamp() };
+  const giro = { id: id(), name: 'Sparkasse Girokonto', kind: 'giro' as const, institution: 'Sparkasse', iban: 'DE89370400440532013000', currency: 'EUR', openingBalance: 184_250, overdraftLimit: 150_000, color: null, archived: false, createdAt: stamp() };
+  const tagesgeld = { id: id(), name: 'Tagesgeld', kind: 'savings' as const, institution: 'Trade Republic', iban: 'DE02120300000000202051', currency: 'EUR', openingBalance: 850_000, overdraftLimit: null, color: null, archived: false, createdAt: stamp() };
+  const bar = { id: id(), name: 'Bargeld', kind: 'cash' as const, institution: null, iban: null, currency: 'EUR', openingBalance: 6_000, overdraftLimit: null, color: null, archived: false, createdAt: stamp() };
   accounts = [giro, tagesgeld, bar];
   const today = new Date();
   const day = (monthOffset: number, d: number) => {
@@ -182,6 +182,9 @@ function seedDemo() {
     add(9, vary(-2_480), 'Lieferando.de', 'Bestellung 98765', { bookingText: 'LASTSCHRIFT' });
     add(11, vary(-8_754), 'EDEKA Center', 'EDEKA SAGT DANKE', { bookingText: 'KARTENZAHLUNG' });
     add(12, vary(-4_999), 'AMAZON EU S.A R.L.', 'Amazon.de Bestellung 302-1234567', { bookingText: 'LASTSCHRIFT' });
+    // Für die Hinweise: eine doppelte Abbuchung und ein ungewöhnlich großer Einkauf
+    if (m === 0) add(Math.min(13, maxDay), -4_999, 'AMAZON EU S.A R.L.', 'Amazon.de Bestellung 302-1234567', { bookingText: 'LASTSCHRIFT' });
+    if (m === 0) add(Math.min(17, maxDay), -21_490, 'REWE Markt GmbH', 'REWE SAGT DANKE 4712', { bookingText: 'KARTENZAHLUNG' });
     add(14, -2_990, 'FitX Deutschland GmbH', 'Mitgliedsbeitrag', { bookingText: 'LASTSCHRIFT' });
     add(15, -50_000, 'Max Mustermann', 'Sparrate', { counterpartyIban: tagesgeld.iban, bookingText: 'UEBERWEISUNG' });
     add(16, vary(-3_670), 'Pizzeria Da Mario', 'Kartenzahlung', { bookingText: 'KARTENZAHLUNG' });
@@ -496,9 +499,10 @@ export function ledgerMock(cmd: string, args: Record<string, any>): { handled: b
       if (i.id) {
         const a = accounts.find((x) => x.id === i.id) ?? fail('not_found');
         Object.assign(a!, { name: i.name, kind: i.kind ?? a!.kind, institution: i.institution ?? null, iban, archived: !!i.archived });
+        if (i.overdraftLimit != null) a!.overdraftLimit = i.overdraftLimit > 0 ? i.overdraftLimit : null;
         return ok(withStats(a!));
       }
-      const a = { id: id(), name: i.name, kind: i.kind ?? 'giro', institution: i.institution ?? null, iban, currency: 'EUR', openingBalance: i.openingBalance ?? 0, color: null, archived: false, createdAt: stamp() };
+      const a = { id: id(), name: i.name, kind: i.kind ?? 'giro', institution: i.institution ?? null, iban, currency: 'EUR', openingBalance: i.openingBalance ?? 0, overdraftLimit: i.overdraftLimit || null, color: null, archived: false, createdAt: stamp() };
       accounts.push(a);
       return ok(withStats(a));
     }
