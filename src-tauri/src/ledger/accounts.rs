@@ -270,6 +270,7 @@ pub fn delete(conn: &Connection, id: &str) -> Result<usize> {
         "UPDATE imports SET deleted_at = ?2, updated_at = ?2 WHERE account_id = ?1 AND deleted_at IS NULL",
         params![id, ts],
     )?;
+    super::contracts::unlink_account(&tx, id)?;
     tx.commit()?;
     Ok(removed)
 }

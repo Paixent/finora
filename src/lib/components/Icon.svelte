@@ -6,6 +6,7 @@
 
   const icons: Record<string, Shape> = {
     lock: { rects: [[3, 11, 18, 11, 2]], d: ['M7 11V7a5 5 0 0 1 10 0v4'] },
+    calendar: { rects: [[3, 4, 18, 18, 2]], d: ['M8 2v4', 'M16 2v4', 'M3 10h18'] },
     fingerprint: {
       d: [
         'M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4',

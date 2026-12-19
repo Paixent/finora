@@ -415,3 +415,136 @@ export interface AiApplyResult {
   rules: number;
   byRules: number;
 }
+
+// ---------- Verträge, Abos, Ratenkäufe ----------
+
+export type Interval = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'half_yearly' | 'yearly';
+export type ContractKind = 'subscription' | 'contract' | 'insurance' | 'standing_order' | 'loan' | 'income' | 'other';
+export type NoticeUnit = 'days' | 'weeks' | 'months';
+
+export interface Contract {
+  id: string;
+  name: string;
+  kind: ContractKind;
+  accountId: string | null;
+  categoryId: string | null;
+  /** Vereinbarter Betrag je Zahlung in Cent (negativ = Ausgabe) */
+  amount: number;
+  interval: Interval;
+  nextDate: string | null;
+  matchPattern: string | null;
+  termEnd: string | null;
+  noticeValue: number | null;
+  noticeUnit: NoticeUnit | null;
+  renewalMonths: number | null;
+  note: string | null;
+  endedAt: string | null;
+  createdAt: string;
+  lastDate: string | null;
+  lastAmount: number | null;
+  previousAmount: number | null;
+  currentAmount: number;
+  monthly: number;
+  payments: number;
+  paidLastYear: number;
+  dueDate: string | null;
+  currentTermEnd: string | null;
+  cancelBy: string | null;
+  active: boolean;
+}
+
+export interface ContractInput {
+  id?: string | null;
+  name: string;
+  kind?: ContractKind;
+  accountId?: string | null;
+  categoryId?: string | null;
+  amount: number;
+  interval?: Interval;
+  nextDate?: string | null;
+  matchPattern?: string | null;
+  termEnd?: string | null;
+  noticeValue?: number | null;
+  noticeUnit?: NoticeUnit | null;
+  renewalMonths?: number | null;
+  note?: string | null;
+  endedAt?: string | null;
+}
+
+export interface RecurringSuggestion {
+  key: string;
+  name: string;
+  pattern: string;
+  kind: ContractKind;
+  interval: Interval;
+  amount: number;
+  previousAmount: number | null;
+  monthly: number;
+  count: number;
+  firstDate: string;
+  lastDate: string;
+  nextDate: string;
+  accountId: string;
+  categoryId: string | null;
+  samples: { date: string; amount: number }[];
+}
+
+export type PlanKind = 'installment' | 'bnpl' | 'loan';
+
+export interface Plan {
+  id: string;
+  name: string;
+  kind: PlanKind;
+  provider: string | null;
+  accountId: string | null;
+  categoryId: string | null;
+  principal: number | null;
+  installment: number;
+  count: number;
+  finalAmount: number | null;
+  firstDate: string;
+  interval: Interval;
+  paidOffAt: string | null;
+  note: string | null;
+  createdAt: string;
+  total: number;
+  interest: number | null;
+  paidCount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  nextDate: string | null;
+  nextAmount: number | null;
+  endDate: string;
+  done: boolean;
+  monthly: number;
+}
+
+export interface PlanInput {
+  id?: string | null;
+  name: string;
+  kind?: PlanKind;
+  provider?: string | null;
+  accountId?: string | null;
+  categoryId?: string | null;
+  principal?: number | null;
+  installment: number;
+  count: number;
+  finalAmount?: number | null;
+  firstDate: string;
+  interval?: Interval;
+  paidOffAt?: string | null;
+  note?: string | null;
+}
+
+export interface CommitmentsSummary {
+  fixedMonthly: number;
+  incomeMonthly: number;
+  plansMonthly: number;
+  debt: number;
+  contracts: number;
+  openPlans: number;
+  upcoming: { date: string; name: string; amount: number; source: 'contract' | 'plan'; id: string }[];
+  reminders: { id: string; name: string; cancelBy: string; termEnd: string | null; daysLeft: number }[];
+  priceChanges: { id: string; name: string; previous: number; current: number; date: string }[];
+  suggestions: number;
+}

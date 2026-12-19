@@ -1,12 +1,12 @@
-## Neu in Finora 0.3.0
+## Neu in Finora 0.4.0
 
-- **Kategorien per KI (optional):** Buchungen, die keine Regel erkennt, ordnet auf Wunsch eine KI zu. Zur Wahl stehen Claude (API oder Claude Code mit deinem Abo), ChatGPT, Gemini, Mistral und Ollama, das komplett auf deinem Computer läuft. Einschalten unter *Einstellungen → KI-Zuordnung*.
-- **Vorschau vor dem Senden:** Finora zeigt genau, was die KI zu sehen bekommt. IBANs, Konto-, Kunden- und Kartennummern, E-Mail-Adressen und Namen von Privatpersonen werden vorher durch Platzhalter ersetzt. Kontonamen, Kontostände und Daten werden nie gesendet.
-- **Du entscheidest:** Jeder Vorschlag kommt mit einer Einschätzung (sicher, wahrscheinlich, unsicher) und lässt sich ändern oder abwählen. Erkennt die KI ein Muster, entsteht auf Wunsch gleich eine Regel für künftige Importe.
-- **Lernt von dir:** Deine eigenen Zuordnungen dienen (anonymisiert) als Beispiele, damit die Vorschläge zu deiner Art passen.
-- Kleinigkeiten: Abstände in Import-Verlauf und -Vorschau korrigiert.
+- **Verträge und Abos erkennen:** Finora findet regelmäßige Zahlungen in deinen Umsätzen, zum Beispiel Miete, Handy, Streaming oder Versicherungen, und schlägt sie als Vertrag vor. Die Erkennung läuft nur auf deinem Computer. Neu in der Seitenleiste unter *Verträge*.
+- **Fixkosten auf einen Blick:** Was dich deine Verträge im Monat kosten (Jahresbeiträge anteilig), wann die nächste Zahlung fällig ist und welche Preise gestiegen sind.
+- **Kündigungsfristen:** Trag Mindestlaufzeit und Frist ein, dann erinnert Finora dich rechtzeitig, bevor sich ein Vertrag verlängert.
+- **Ratenkäufe, „Später bezahlen“ und Kredite:** zum Beispiel Klarna oder PayPal in 3 Raten oder eine Finanzierung mit Zinsen. Finora zeigt, wie viele Raten bezahlt sind, wann die nächste kommt und wie viel noch offen ist.
+- **Übersicht:** Neu ist der Bereich *Demnächst fällig* mit allen Zahlungen der nächsten 30 Tage und Hinweisen zu Fristen und Preiserhöhungen.
 
-Wie die KI-Zuordnung funktioniert und was gesendet wird: [docs/KI.md](https://github.com/Paixent/finora/blob/main/docs/KI.md)
+Wie die Erkennung funktioniert: [docs/VERTRAEGE.md](https://github.com/Paixent/finora/blob/main/docs/VERTRAEGE.md)
 
 ## Installieren
 

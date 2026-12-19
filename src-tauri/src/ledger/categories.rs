@@ -231,6 +231,15 @@ pub fn delete(conn: &Connection, id: &str) -> Result<DeleteResult> {
             "UPDATE rules SET deleted_at = ?2, updated_at = ?2 WHERE category_id = ?1 AND deleted_at IS NULL",
             params![cid, ts],
         )?;
+        // Verträge und Ratenkäufe wandern wie die Buchungen in die Oberkategorie.
+        for table in ["contracts", "plans"] {
+            tx.execute(
+                &format!(
+                    "UPDATE {table} SET category_id = ?2, updated_at = ?3 WHERE category_id = ?1"
+                ),
+                params![cid, cat.parent_id, ts],
+            )?;
+        }
         result.categories += tx.execute(
             "UPDATE categories SET deleted_at = ?2, updated_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
             params![cid, ts],

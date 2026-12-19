@@ -6,12 +6,12 @@
 │  Oberfläche (Svelte 5, TypeScript)          Rust-Kern (Tauri 2)              │
 │  src/                                       src-tauri/src/                   │
 │  ├─ routes/  Übersicht, Umsätze,     IPC    ├─ commands/    Befehle          │
-│  │   Konten, Kategorien, Import,    ◄────►  ├─ vault.rs     Einrichten/Sperre│
-│  │   Logbuch, Einstellungen                 ├─ auth/        Hello, Touch ID  │
+│  │   Konten, Kategorien, Verträge,  ◄────►  ├─ vault.rs     Einrichten/Sperre│
+│  │   Import, Logbuch, Einstellungen         ├─ auth/        Hello, Touch ID  │
 │  ├─ lib/components/  Dialoge,               ├─ keystore/    Schlüsselspeicher│
 │  │   Seitenleiste, Update-Leiste            ├─ db/          SQLCipher + Schema│
 │  ├─ lib/ledger.svelte.ts  Konten,           ├─ ledger/      Konten, Buchungen,│
-│  │   Kategorien, Geld- und Datumsformat     │               Kategorien, Regeln│
+│  │   Kategorien, Geld- und Datumsformat     │   Kategorien, Regeln, Verträge │
 │  ├─ lib/ledger/defaults.json  Standard-     ├─ import/      CSV lesen,       │
 │  │   Kategorien und -Regeln (auch für Rust) │               Duplikate        │
 │  ├─ lib/ai.svelte.ts, components/ai/        ├─ ai/          KI: Anbieter,    │
@@ -52,6 +52,15 @@
 - **Standard-Kategorien und -Regeln** stehen in `src/lib/ledger/defaults.json`. Rust bindet die Datei beim Kompilieren ein und legt sie beim ersten Entsperren an (Merker `seeded_defaults` in `meta`). Ihre IDs sind fest (`b-<schlüssel>`, Regeln `b-rule-…`), Namen kommen aus den Sprachdateien (`category.<schlüssel>`), bis man sie umbenennt. Neue Standard-Einträge nur anhängen, Schlüssel nie umbenennen.
 - **Kategorien** haben eine Ebene Unterkategorien. Die Art (Ausgabe, Einnahme, Umbuchung) erbt die Unterkategorie von der Hauptkategorie. Umbuchungen zählen nicht in Monatssummen.
 - **Regeln** (`ledger/rules.rs`): Vergleich auf „gefaltetem“ Text (klein, ä→ae, ß→ss, Leerraum zusammengefasst). Reihenfolge: eigene vor mitgelieferten, Priorität, Genauigkeit (IBAN > ist genau > beginnt mit > enthält), längeres Muster. Buchungen an eine eigene IBAN werden zu Umbuchungen. Regeln überschreiben nie eine von Hand gesetzte Kategorie (`category_source = 'manual'`).
+
+## Verträge, Abos und Ratenkäufe
+
+- Tabellen `contracts`, `plans` und `recurring_dismissed` (Migration 3). Gespeichert wird nur, was man einträgt; alles Abgeleitete (letzte Zahlung, aktueller Preis, nächste Fälligkeit, Kündigungsfrist, bezahlte Raten) rechnet der Kern bei jeder Abfrage neu aus. So bleibt nichts veraltet, wenn Umsätze dazukommen oder gelöscht werden.
+- `ledger/recurring.rs`: Erkennung. Buchungen der letzten 15 Monate (ohne Umbuchungen und Bargeld) werden nach Empfänger (gefaltet, ohne Ziffern) und Richtung gruppiert und nach Betragsstufen geteilt (Preiserhöhungen bis etwa 25 % bleiben zusammen, 0,99 € und 9,99 € bei Apple nicht). Rhythmus = Median der Abstände (wöchentlich bis jährlich), mindestens drei Viertel der Abstände müssen passen, eine ausgelassene Zahlung ist erlaubt. Liegt die letzte Zahlung mehr als anderthalb Rhythmen zurück, gilt die Zahlung als beendet. Vorschläge haben einen festen Schlüssel `in|out` + Empfänger + Rhythmus; ausgeblendete stehen in `recurring_dismissed`. Vorschläge, die schon zu einem Vertrag passen, erscheinen nicht.
+- `ledger/contracts.rs`: Ein Vertrag findet seine Buchungen über „Erkennen an“ (gefalteter Text in Empfänger oder Zweck), gleiche Richtung und höchstens dreifach abweichenden Betrag. Daraus: letzte Zahlung, Preis vorher, Zahlungen im letzten Jahr, nächste Fälligkeit (Monate werden vom Startdatum gezählt, damit der 31. nicht zum 28. wird). Kündigungsfrist: Mindestlaufzeit, bei automatischer Verlängerung so oft verlängert, bis sie in der Zukunft liegt, minus Frist in Tagen, Wochen oder Monaten.
+- `ledger/plans.rs`: Ratenplan aus erster Rate, Anzahl, Rhythmus und optional anderer Schlussrate. Eine Rate gilt als bezahlt, sobald ihr Termin erreicht ist; „vorzeitig abbezahlt“ schließt den Plan. Zinsen = Summe der Raten − Kaufpreis.
+- `ledger/commitments.rs`: Zusammenfassung für Übersicht und Vertragsseite: Fixkosten und feste Einnahmen pro Monat, Raten pro Monat, Restschuld, Fälligkeiten der nächsten 30 Tage, Kündigungsfristen in den nächsten 60 Tagen, Preiserhöhungen der letzten 60 Tage.
+- Löschen eines Kontos löst die Verknüpfung (Verträge bleiben), Löschen einer Kategorie hängt Verträge und Raten an die übergeordnete Kategorie.
 
 ## Import
 

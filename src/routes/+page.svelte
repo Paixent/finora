@@ -2,8 +2,8 @@
   import { app, errorText, methodName } from '$lib/app.svelte';
   import { api } from '$lib/api';
   import { t } from '$lib/i18n/index.svelte';
-  import { categoryColor, categoryName, currentMonth, dayHeading, formatMoney, ledger, monthLabel, monthRange } from '$lib/ledger.svelte';
-  import type { Overview, Transaction } from '$lib/types';
+  import { categoryColor, categoryName, currentMonth, dayHeading, formatDay, formatMoney, ledger, monthLabel, monthRange } from '$lib/ledger.svelte';
+  import type { CommitmentsSummary, Overview, Transaction } from '$lib/types';
   import Icon from '$lib/components/Icon.svelte';
   import CategoryPill from '$lib/components/ledger/CategoryPill.svelte';
   import Money from '$lib/components/ledger/Money.svelte';
@@ -23,6 +23,7 @@
 
   let offset = $state(0);
   let data = $state<Overview | null>(null);
+  let commitments = $state<CommitmentsSummary | null>(null);
   let error = $state<string | null>(null);
   let dialogOpen = $state(false);
   let aiOpen = $state(false);
@@ -47,6 +48,21 @@
     if (hasAccounts) load();
   });
 
+  // Verträge und Raten hängen nicht am gewählten Monat.
+  async function loadCommitments() {
+    try {
+      commitments = await api.commitments();
+    } catch {
+      commitments = null;
+    }
+  }
+
+  $effect(() => {
+    if (hasAccounts) loadCommitments();
+  });
+
+  const hasCommitments = $derived(!!commitments && (commitments.contracts > 0 || commitments.openPlans > 0));
+
   /** Veränderung zum Vormonat in Prozent, `null` ohne Vergleichswert. */
   function change(now: number, before: number): number | null {
     if (!before) return null;
@@ -56,6 +72,11 @@
   const net = $derived(data ? data.month.income + data.month.expense : 0);
   const maxCategory = $derived(data ? Math.max(1, ...data.topCategories.map((c) => Math.abs(c.amount))) : 1);
   const monthTx = (extra = '') => `/umsaetze?von=${range.from}&bis=${range.to}${extra}`;
+
+  function refresh() {
+    load();
+    loadCommitments();
+  }
 
   function open(tx: Transaction) {
     current = tx;
@@ -129,6 +150,16 @@
     </div>
   {/if}
 
+  {#if commitments && commitments.suggestions > 0 && !hasCommitments}
+    <div class="uncat hint">
+      <Icon name="calendar" size={16} />
+      <span>{t('overview.commitments.suggestions', { count: commitments.suggestions })}</span>
+      <span class="right">
+        <a class="go" href="/vertraege">{t('overview.commitments.review')} <Icon name="arrow" size={14} /></a>
+      </span>
+    </div>
+  {/if}
+
   <div class="columns">
     <section>
       <div class="sec-head">
@@ -184,6 +215,80 @@
       {/if}
     </section>
   </div>
+
+  {#if commitments && hasCommitments}
+    <div class="columns">
+      <section>
+        <div class="sec-head">
+          <h2>{t('overview.upcoming.title')}</h2>
+          <a href="/vertraege">{t('overview.upcoming.all')}</a>
+        </div>
+        {#if commitments.upcoming.length}
+          <ul class="recent upcoming">
+            {#each commitments.upcoming.slice(0, 6) as u (u.source + u.id + u.date)}
+              <li>
+                <a href="/vertraege">
+                  <span class="when muted">{dayHeading(u.date)}</span>
+                  <span class="who">{u.name}</span>
+                  <span class="cat muted">{u.source === 'plan' ? t('overview.upcoming.plan') : ''}</span>
+                  <Money cents={u.amount} />
+                </a>
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="muted quiet">{t('overview.upcoming.empty')}</p>
+        {/if}
+      </section>
+      <section>
+        <div class="sec-head">
+          <h2>{t('overview.commitments.title')}</h2>
+        </div>
+        <dl class="figures">
+          <div>
+            <dt>{t('overview.commitments.fixed')}</dt>
+            <dd>{formatMoney(Math.abs(commitments.fixedMonthly))}</dd>
+          </div>
+          <div>
+            <dt>{t('overview.commitments.plans')}</dt>
+            <dd>{formatMoney(Math.abs(commitments.plansMonthly))}</dd>
+          </div>
+          <div>
+            <dt>{t('overview.commitments.debt')}</dt>
+            <dd>{formatMoney(commitments.debt)}</dd>
+          </div>
+        </dl>
+        {#if commitments.reminders.length || commitments.priceChanges.length || commitments.suggestions}
+          <ul class="alerts">
+            {#each commitments.reminders.slice(0, 3) as r (r.id)}
+              <li class="warn">
+                <Icon name="alert" size={15} />
+                <a href="/vertraege">{t('overview.commitments.reminder', { name: r.name, date: formatDay(r.cancelBy, 'short') })}</a>
+              </li>
+            {/each}
+            {#each commitments.priceChanges.slice(0, 3) as c (c.id)}
+              <li>
+                <Icon name="info" size={15} />
+                <a href="/vertraege">
+                  {t('overview.commitments.priceChange', {
+                    name: c.name,
+                    current: formatMoney(Math.abs(c.current)),
+                    previous: formatMoney(Math.abs(c.previous))
+                  })}
+                </a>
+              </li>
+            {/each}
+            {#if commitments.suggestions}
+              <li>
+                <Icon name="calendar" size={15} />
+                <a href="/vertraege">{t('overview.commitments.suggestions', { count: commitments.suggestions })}</a>
+              </li>
+            {/if}
+          </ul>
+        {/if}
+      </section>
+    </div>
+  {/if}
 {/if}
 
 <div class="columns status">
@@ -215,8 +320,8 @@
   {/if}
 {/snippet}
 
-<TransactionDialog bind:open={dialogOpen} tx={current} onchanged={load} />
-<AiDialog bind:open={aiOpen} onapplied={load} />
+<TransactionDialog bind:open={dialogOpen} tx={current} onchanged={refresh} />
+<AiDialog bind:open={aiOpen} onapplied={refresh} />
 
 <style>
   h1 {
@@ -407,6 +512,11 @@
     text-decoration: none;
   }
 
+  .uncat.hint {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
   .uncat .right {
     display: inline-flex;
     align-items: center;
@@ -568,6 +678,68 @@
 
   .recent :global(.money) {
     grid-area: amount;
+  }
+
+  .upcoming a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'who amount' 'when cat';
+    gap: 2px 12px;
+    padding: 9px 4px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .upcoming a:hover {
+    background: var(--surface-2);
+  }
+
+  .upcoming .cat {
+    font-size: var(--text-xs);
+  }
+
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 0;
+    padding: 12px 0 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  .figures dt {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+
+  .figures dd {
+    margin: 2px 0 0;
+    font-size: var(--text-l);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .alerts li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: var(--text-s);
+  }
+
+  .alerts li.warn {
+    color: var(--warn);
+  }
+
+  .alerts a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .alerts a:hover {
+    text-decoration: underline;
   }
 
   .quiet {

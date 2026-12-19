@@ -1,4 +1,4 @@
-//! Fachdaten: Konten, Buchungen, Kategorien und Regeln.
+//! Fachdaten: Konten, Buchungen, Kategorien, Regeln, Verträge und Ratenkäufe.
 //!
 //! Beträge sind ganze Cent (`i64`), negativ = Ausgabe. Datumswerte sind Text im
 //! Format `YYYY-MM-DD`, Zeitstempel RFC 3339 in UTC. Alle Tabellen sind für
@@ -6,7 +6,11 @@
 
 pub mod accounts;
 pub mod categories;
+pub mod commitments;
+pub mod contracts;
 pub mod overview;
+pub mod plans;
+pub mod recurring;
 pub mod rules;
 pub mod transactions;
 

@@ -1,6 +1,7 @@
 // Nur für die Entwicklung im Browser: ahmt den Rust-Kern nach.
 // URL-Parameter: ?state=needs_setup|locked|unlocked&platform=windows|macos&auth=off&update=available&demo=1
 import { aiMock } from './mock-ai';
+import { commitmentsMock } from './mock-commitments';
 import { ledgerMock } from './mock-ledger';
 import type { Config, LogEntry, LogFilter, Status, UpdateStatus } from './types';
 
@@ -133,6 +134,8 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
     default: {
       const result = ledgerMock(cmd, args);
       if (result.handled) return result.value;
+      const commitments = commitmentsMock(cmd, args);
+      if (commitments.handled) return commitments.value;
       const ai = await aiMock(cmd, args);
       if (ai.handled) return ai.value;
       throw { code: 'other', message: `Unbekannter Befehl ${cmd}` };
