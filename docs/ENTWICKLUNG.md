@@ -32,6 +32,7 @@ Ohne Tauri springt eine Attrappe des Rust-Kerns ein (`src/lib/mock.ts`). Über U
 - `http://localhost:1420/?state=unlocked&demo=1` (Beispielkonten und drei Monate Buchungen, `src/lib/mock-ledger.ts`)
 - `http://localhost:1420/vertraege?state=unlocked&demo=1` (Verträge, erkannte Abos und Ratenkäufe; die Attrappe `src/lib/mock-commitments.ts` rechnet vereinfacht wie der Rust-Kern)
 - `http://localhost:1420/budgets?state=unlocked&demo=1` und `/prognose?…` (Budgets, Hinweise und Prognose aus `src/lib/mock-planning.ts`, ebenfalls vereinfacht)
+- `http://localhost:1420/sparziele?state=unlocked&demo=1` und `/vermoegen?…` (`&ansicht=rente` für den Altersvorsorge-Rechner; Töpfe, Depotverlauf und Rentenplan aus `src/lib/mock-wealth.ts`)
 - `http://localhost:1420/?state=unlocked&demo=1&ai=claude` (KI-Zuordnung eingeschaltet; die Attrappe `src/lib/mock-ai.ts` sendet nichts, sondern antwortet mit festen Vorschlägen. Statt `claude` geht jeder Anbieter: `claude_code`, `openai`, `gemini`, `mistral`, `ollama`)
 - `&auth=off` (Systemanmeldung nicht verfügbar), `&update=available` (Update simulieren), `&theme=schwarz-weiss`
 
@@ -53,9 +54,12 @@ Die GitHub Action **CI** führt das bei jedem Push aus und baut auf `main` zusä
 ```
 finora/
 ├─ src/                    Oberfläche (SvelteKit als Single-Page-App)
-│  ├─ routes/              Seiten: Übersicht, umsaetze/, konten/, kategorien/, import/, logbuch/, einstellungen/
-│  ├─ lib/components/      Einrichtung, Sperre, Seitenleiste, Update-Leiste, ⓘ-Erklärung, Dialog
+│  ├─ routes/              Seiten: Übersicht, umsaetze/, konten/, kategorien/, vertraege/, budgets/, prognose/, sparziele/, vermoegen/, import/, logbuch/, einstellungen/
+│  ├─ lib/components/      Einrichtung, Sperre, Seitenleiste, Update-Leiste, ⓘ-Erklärung, Dialog, Liniendiagramm
 │  ├─ lib/components/ledger/  Dialoge für Buchung, Konto, Kategorie, Regel; Betrag, Kategorie-Auswahl
+│  ├─ lib/components/contracts/  Dialoge für Verträge und Ratenkäufe
+│  ├─ lib/components/planning/   Dialog für Budgets
+│  ├─ lib/components/wealth/     Dialoge für Sparziele und Ein-/Auszahlungen
 │  ├─ lib/components/ai/   KI-Einstellungen und Dialog (Vorschau, Prüfliste)
 │  ├─ lib/ledger/defaults.json  Standard-Kategorien und -Regeln
 │  ├─ lib/ledger.svelte.ts Konten und Kategorien für alle Seiten, Geld- und Datumsformat

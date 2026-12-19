@@ -636,3 +636,140 @@ export interface Alert {
   other: number | null;
   ids: string[];
 }
+
+// ---------- Sparziele, Vermögen, Altersvorsorge ----------
+
+export type GoalKind = 'goal' | 'reserve' | 'emergency';
+export type GoalStatus = 'done' | 'reached' | 'on_track' | 'behind' | 'open';
+
+export interface GoalEntry {
+  id: string;
+  goalId: string;
+  date: string;
+  /** Cent, positiv = Einzahlung, negativ = Auszahlung */
+  amount: number;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  kind: GoalKind;
+  targetAmount: number | null;
+  targetDate: string | null;
+  /** Geplante Sparrate pro Monat */
+  monthly: number | null;
+  accountId: string | null;
+  note: string | null;
+  doneAt: string | null;
+  createdAt: string;
+  saved: number;
+  thisMonth: number;
+  remaining: number | null;
+  percent: number | null;
+  monthsLeft: number | null;
+  neededMonthly: number | null;
+  /** YYYY-MM */
+  projected: string | null;
+  status: GoalStatus;
+  entries: GoalEntry[];
+}
+
+export interface GoalInput {
+  id?: string | null;
+  name: string;
+  kind: GoalKind;
+  targetAmount?: number | null;
+  targetDate?: string | null;
+  monthly?: number | null;
+  accountId?: string | null;
+  note?: string | null;
+  done?: boolean;
+  initial?: number | null;
+}
+
+export interface EntryInput {
+  id?: string | null;
+  goalId: string;
+  date: string;
+  amount: number;
+  note?: string | null;
+}
+
+export interface AccountShare {
+  accountId: string;
+  name: string;
+  balance: number;
+  allocated: number;
+  free: number;
+}
+
+export interface Goals {
+  goals: Goal[];
+  accounts: AccountShare[];
+  saved: number;
+  monthly: number;
+  thisMonth: number;
+  emergency: { monthlyExpense: number; monthsUsed: number; suggested: number };
+}
+
+export interface NetMonth {
+  /** YYYY-MM */
+  month: string;
+  assets: number;
+  debts: number;
+  net: number;
+}
+
+export interface NetWorth {
+  today: string;
+  assets: number;
+  debts: number;
+  net: number;
+  accounts: { accountId: string; name: string; kind: AccountKind; balance: number }[];
+  plans: { planId: string; name: string; remaining: number }[];
+  history: NetMonth[];
+  changeMonth: number | null;
+  changeYear: number | null;
+}
+
+export interface RetirementInput {
+  birthYear: number | null;
+  retirementAge: number;
+  untilAge: number;
+  desired: number;
+  pension: number;
+  other: number;
+  /** null = Summe der Depots */
+  assets: number | null;
+  saving: number;
+  /** Prozent pro Jahr */
+  returnRate: number;
+  inflation: number;
+}
+
+export interface RetirementOutcome {
+  age: number;
+  years: number;
+  payoutYears: number;
+  realRate: number;
+  gap: number;
+  neededCapital: number;
+  neededCapitalNominal: number;
+  projectedCapital: number;
+  shortfall: number;
+  neededSaving: number | null;
+  possiblePayout: number;
+  lastsUntil: number | null;
+  series: { age: number; capital: number; needed: number }[];
+}
+
+export interface Retirement {
+  input: RetirementInput;
+  configured: boolean;
+  depots: number;
+  income: number;
+  assets: number;
+  outcome: RetirementOutcome | null;
+}

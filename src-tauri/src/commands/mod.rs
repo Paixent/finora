@@ -4,6 +4,7 @@ pub mod ai;
 pub mod commitments;
 pub mod ledger;
 pub mod planning;
+pub mod wealth;
 
 use std::fs;
 use std::path::PathBuf;

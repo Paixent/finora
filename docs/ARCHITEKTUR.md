@@ -7,7 +7,8 @@
 │  src/                                       src-tauri/src/                   │
 │  ├─ routes/  Übersicht, Umsätze,     IPC    ├─ commands/    Befehle          │
 │  │   Konten, Kategorien, Verträge,  ◄────►  ├─ vault.rs     Einrichten/Sperre│
-│  │   Import, Logbuch, Einstellungen         ├─ auth/        Hello, Touch ID  │
+│  │   Budgets, Prognose, Sparziele,          ├─ auth/        Hello, Touch ID  │
+│  │   Vermögen, Import, Logbuch …            │                                │
 │  ├─ lib/components/  Dialoge,               ├─ keystore/    Schlüsselspeicher│
 │  │   Seitenleiste, Update-Leiste            ├─ db/          SQLCipher + Schema│
 │  ├─ lib/ledger.svelte.ts  Konten,           ├─ ledger/      Konten, Buchungen,│
@@ -69,7 +70,15 @@
 - `ledger/forecast.rs`: Startwert = Stand aller Konten außer Depots. Verträge und Raten zählen an ihren Terminen; der Rest ist der Monatsdurchschnitt ohne Umbuchungen minus der festen Zahlungen, die in diesen Monaten schon gebucht wurden. Im laufenden Monat zählt nur der Rest ab morgen. „Was wäre wenn“-Szenarien kommen von der Oberfläche mit und werden nicht gespeichert; die Antwort enthält den Stand mit und ohne Szenarien. `account_lows` rechnet je Girokonto Tag für Tag die festen Zahlungen der nächsten 30 Tage (Verträge und Raten ohne Konto zählen beim Girokonto mit den meisten Buchungen).
 - `ledger/alerts.rs`: sammelt Hinweise aus `account_lows`, Budgets, Kündigungsfristen und Preiserhöhungen (`commitments::summarize`), ungewöhnlich hohen Abbuchungen (Median beim selben Empfänger, sonst Schnitt der Kategorie) und vermuteten Doppelbuchungen. Jeder Hinweis hat einen festen Schlüssel aus Art, Bezug und Zustand (z. B. `budget|<kategorie>|<monat>|over`), damit ein ausgeblendeter Hinweis nur so lange weg bleibt, wie sich nichts ändert.
 - Befehle in `commands/planning.rs`, Logbuch-Kategorie `planning` (Budget gesetzt oder gelöscht, Hinweis ausgeblendet, Hinweise zurückgesetzt).
-- Der Verlauf in der Oberfläche (`ForecastChart.svelte`) ist ein eigenes SVG ohne Diagramm-Bibliothek: eine Hauptlinie, eine graue Vergleichslinie, Null-Linie, Tooltip mit Fadenkreuz, per Pfeiltasten bedienbar (`role="slider"`). Die Tabelle darunter ist die Textfassung. Farben kommen aus `--chart-1` und `--chart-muted` und sind auf Farbsehschwäche und Kontrast geprüft.
+- Der Verlauf in der Oberfläche (`LineChart.svelte`, auch für Vermögen und Altersvorsorge) ist ein eigenes SVG ohne Diagramm-Bibliothek: eine Hauptlinie, eine graue Vergleichslinie, Null-Linie, Tooltip mit Fadenkreuz, per Pfeiltasten bedienbar (`role="slider"`). Die Tabelle darunter ist die Textfassung. Farben kommen aus `--chart-1` und `--chart-muted` und sind auf Farbsehschwäche und Kontrast geprüft.
+
+## Sparziele, Vermögen und Altersvorsorge
+
+- Migration 5: Tabellen `goals` (Topf: Art `goal`/`reserve`/`emergency`, Zielbetrag, Datum, geplante Sparrate, Konto, `done_at`), `goal_entries` (Ein- und Auszahlungen ±, von Hand) und `balance_snapshots` (Monatsstand je Konto, Schlüssel Monat + Konto).
+- `ledger/goals.rs`: Stand = Summe der Buchungen eines Topfs (nie unter null). Nötige Rate = Rest / Monate bis zum Zielmonat; der laufende Monat zählt mit, solange in ihm noch nichts eingezahlt wurde. Erreicht-Monat aus der geplanten Rate. Stand: `done`, `reached`, `on_track`, `behind`, `open`. Je Konto: Kontostand, verplant (offene Töpfe), frei. Notgroschen-Vorschlag = 3 × durchschnittliche Ausgaben (`forecast::averages`), auf 100 € aufgerundet. Löschen eines Kontos löst die Verknüpfung.
+- `ledger/networth.rs`: Besitz = Konten mit Guthaben (auch Depots), Schulden = Konten im Minus + offene Raten (`plans::derive` am Monatsende, ab dem Monat der ersten Rate). Verlauf vom heutigen Stand rückwärts minus spätere Buchungen, höchstens 120 Monate, ab dem ersten Monat mit Daten. Für Depots zählt ein gemerkter Monatsstand (`balance_snapshots`), der beim Öffnen der Seite und beim Korrigieren des Kontostands geschrieben wird. Nur für Depots, weil andere Konten sich verlässlich aus den Buchungen ergeben.
+- `ledger/retirement.rs`: Eingaben als JSON in `meta` (`retirement_plan`). Rechnung in heutiger Kaufkraft mit realer Monatsrendite `((1 + r) / (1 + i))^(1/12) − 1`: Lücke = Wunsch − Renten; nötiges Kapital = Barwert der Lücke über die Auszahlungsjahre; erwartetes Kapital = Vermögen verzinst + Endwert der Sparrate; nötige Rate daraus zurückgerechnet. Der Verlauf nach Alter wird Monat für Monat simuliert (je Lebensjahr ein Punkt). Reine Funktion `compute`, getestet mit Nullrendite und bereits begonnener Rente.
+- Befehle in `commands/wealth.rs`, Logbuch-Kategorie `wealth`.
 
 ## Import
 

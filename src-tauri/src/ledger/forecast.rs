@@ -153,8 +153,8 @@ fn history(conn: &Connection, from: NaiveDate, to: NaiveDate) -> Result<History>
     })
 }
 
-/// Volle Monate vor `today`, für die es schon Daten gibt (höchstens drei).
-/// Volle Monate (neueste zuerst, höchstens drei) vor dem Monat von `today`.
+/// Volle Monate vor dem Monat von `today`, für die es schon Daten gibt
+/// (neueste zuerst, höchstens drei).
 pub(super) fn full_months(first: Option<NaiveDate>, today: NaiveDate) -> Vec<String> {
     let Some(first) = first else {
         return Vec::new();
@@ -199,6 +199,30 @@ fn plan_dates(p: &Plan, from: NaiveDate, to: NaiveDate, today: NaiveDate) -> Vec
         .into_iter()
         .filter(|(d, _)| *d > today && *d >= from && *d <= to)
         .collect()
+}
+
+/// Durchschnittliche Einnahmen und Ausgaben pro Monat aus den letzten vollen
+/// Monaten (ohne Umbuchungen und Depots). Ausgaben negativ. Dazu die Zahl der
+/// Monate, aus denen der Durchschnitt stammt (0–3).
+pub fn averages(conn: &Connection, today: NaiveDate) -> Result<(i64, i64, u32)> {
+    let current = month_start(today);
+    let from = current
+        .checked_sub_months(Months::new(AVERAGE_MONTHS))
+        .unwrap_or(current);
+    let hist = history(conn, from, current)?;
+    let months = full_months(hist.first, today);
+    let n = months.len() as i64;
+    if n == 0 {
+        return Ok((0, 0, 0));
+    }
+    let (mut income, mut expense) = (0, 0);
+    for ((_, m), (i, e)) in &hist.sums {
+        if months.contains(m) {
+            income += i;
+            expense += e;
+        }
+    }
+    Ok((income / n, expense / n, n as u32))
 }
 
 /// Durchschnittswerte und feste Zahlungen pro Monat.

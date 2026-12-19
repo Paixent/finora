@@ -11,6 +11,7 @@
   <a href="docs/KI.md">KI</a> ·
   <a href="docs/VERTRAEGE.md">Verträge</a> ·
   <a href="docs/PLANUNG.md">Budgets und Prognose</a> ·
+  <a href="docs/SPAREN.md">Sparen und Vermögen</a> ·
   <a href="docs/SICHERHEIT.md">Sicherheit</a> ·
   <a href="docs/ARCHITEKTUR.md">Architektur</a> ·
   <a href="docs/ENTWICKLUNG.md">Entwicklung</a>
@@ -20,7 +21,7 @@
 
 Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Ausgaben automatisch von der Bank holen, Kategorien zuordnen und daraus Budgets, Prognosen, Warnungen, Rücklagen und Altersvorsorge berechnen. Alle Daten bleiben auf deinem Computer, in einer verschlüsselten Datenbank.
 
-> **Stand: Phase 4b (Budgets, Hinweise, Prognose).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen per Regel oder auf Wunsch per KI Kategorien zuordnen, Abos, Verträge und Ratenkäufe im Blick behalten, Budgets mit Ampel setzen, vor Minus und auffälligen Abbuchungen gewarnt werden und sehen, wie sich das Geld in den nächsten Monaten entwickelt. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
+> **Stand: Phase 5a (Sparziele, Vermögen, Altersvorsorge).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen per Regel oder auf Wunsch per KI Kategorien zuordnen, Abos, Verträge und Ratenkäufe im Blick behalten, Budgets mit Ampel setzen, vor Minus und auffälligen Abbuchungen gewarnt werden, sehen, wie sich das Geld in den nächsten Monaten entwickelt, auf Ziele sparen, das Nettovermögen verfolgen und die Altersvorsorge durchrechnen. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
 
 ## Was Finora heute kann
 
@@ -37,6 +38,9 @@ Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Au
 - **Budgets mit Ampel:** ein Monatsbetrag pro Kategorie, grün bis 79 %, gelb ab 80 %, rot darüber, mit Strich für „so viel wäre bis heute normal“. Finora schlägt Beträge aus deinen bisherigen Ausgaben vor.
 - **Hinweise:** Warnung, wenn ein Girokonto in den nächsten 30 Tagen ins Minus oder über den Dispo rutscht, bei knappen Budgets, ungewöhnlich hohen und vermutlich doppelten Abbuchungen, Preiserhöhungen und Kündigungsfristen.
 - **Prognose und „Was wäre wenn“:** der voraussichtliche Kontostand für 3 bis 24 Monate aus Verträgen, Raten und dem Durchschnitt der letzten Monate. Änderungen wie Gehaltserhöhung oder neuer Ratenkauf lassen sich ausprobieren, ohne etwas zu speichern. Details: [docs/PLANUNG.md](docs/PLANUNG.md).
+- **Sparziele und Rücklagen:** Töpfe für Urlaub, ein neues Rad oder Autoreparaturen, mit Zielbetrag, Datum und Sparrate. Finora zeigt, ob die Rate reicht, welche Rate nötig wäre und wie viel auf jedem Konto schon verplant ist. Für den Notgroschen schlägt es drei Monatsausgaben vor.
+- **Nettovermögen:** was dir gehört minus Dispo, Kreditkarte und offene Raten, heute und als Verlauf Monat für Monat. Depotwerte merkt sich Finora jeden Monat.
+- **Altersvorsorge-Rechner:** Rentenlücke, nötiges Kapital zum Rentenbeginn und nötige Sparrate, in heutiger Kaufkraft und mit deinen eigenen Annahmen zu Rendite und Inflation. Details: [docs/SPAREN.md](docs/SPAREN.md).
 - **KI-Zuordnung (optional):** Was keine Regel erkennt, schlägt eine KI vor: Claude (API oder Claude Code), ChatGPT, Gemini, Mistral oder lokal mit Ollama. Vorher zeigt Finora genau, was gesendet wird; IBANs, Nummern, E-Mail-Adressen und Namen von Privatpersonen ersetzt es durch Platzhalter. Du prüfst jeden Vorschlag, und auf Wunsch entstehen daraus neue Regeln. Details: [docs/KI.md](docs/KI.md).
 
 **Sicherheit und Komfort**
@@ -71,7 +75,8 @@ Die Warnungen erscheinen, weil Finora nicht mit einem kostenpflichtigen Entwickl
 | 3 ✅ | Kategorien optional per KI (Claude, Claude Code, ChatGPT, Gemini, Mistral, Ollama) mit Anonymisierung und Vorschau |
 | 4a ✅ | Verträge und Abos (automatisch erkannt), Kündigungsfristen, Ratenkäufe, BNPL und Kredite |
 | 4b ✅ | Budgets mit Ampel, Warnungen (Dispo, ungewöhnliche Ausgaben, doppelte Abbuchungen), Prognosen und „Was wäre wenn“ |
-| 5 | Sparziele, Altersvorsorge, Berichte, PDF- und Excel-Export im Theme-Stil |
+| 5a ✅ | Sparziele und Rücklagen, Notgroschen, Nettovermögen im Verlauf, Altersvorsorge-Rechner |
+| 5b | Berichte, PDF- und Excel-Export im Theme-Stil |
 | 6 | Themes und Sprachen als Dateien, Plugin-System (Sandbox) und Marketplace |
 | später | Trade-Republic-PDF und pytr, Belege mit OCR, Android-App, Sync über einen eigenen Raspberry Pi |
 

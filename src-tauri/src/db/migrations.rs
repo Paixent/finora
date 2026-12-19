@@ -203,6 +203,44 @@ const MIGRATIONS: &[&str] = &[
         created_at TEXT NOT NULL
     );
     "#,
+    // 5: Sparziele und Rücklagentöpfe mit Ein- und Auszahlungen, Monatsstände der
+    // Konten für den Verlauf des Vermögens.
+    r#"
+    CREATE TABLE goals (
+        id            TEXT PRIMARY KEY,
+        name          TEXT NOT NULL,
+        kind          TEXT NOT NULL,
+        target_amount INTEGER,
+        target_date   TEXT,
+        monthly       INTEGER,
+        account_id    TEXT REFERENCES accounts (id),
+        note          TEXT,
+        done_at       TEXT,
+        created_at    TEXT NOT NULL,
+        updated_at    TEXT NOT NULL,
+        deleted_at    TEXT
+    );
+
+    CREATE TABLE goal_entries (
+        id         TEXT PRIMARY KEY,
+        goal_id    TEXT NOT NULL REFERENCES goals (id),
+        date       TEXT NOT NULL,
+        amount     INTEGER NOT NULL,
+        note       TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+    );
+    CREATE INDEX idx_goal_entries_goal ON goal_entries (goal_id, date);
+
+    CREATE TABLE balance_snapshots (
+        month      TEXT NOT NULL,
+        account_id TEXT NOT NULL REFERENCES accounts (id),
+        balance    INTEGER NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (month, account_id)
+    );
+    "#,
 ];
 
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;

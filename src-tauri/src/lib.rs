@@ -110,6 +110,14 @@ pub fn run() {
             commands::planning::alerts_list,
             commands::planning::alert_dismiss,
             commands::planning::alerts_reset,
+            commands::wealth::goals_list,
+            commands::wealth::goal_save,
+            commands::wealth::goal_delete,
+            commands::wealth::goal_entry_save,
+            commands::wealth::goal_entry_delete,
+            commands::wealth::net_worth,
+            commands::wealth::retirement_get,
+            commands::wealth::retirement_save,
         ])
         .run(tauri::generate_context!())
         .expect("Finora konnte nicht gestartet werden");

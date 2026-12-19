@@ -239,6 +239,13 @@ a {
   border-radius: var(--radius-m);
 }
 
+.btn.small {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: var(--text-s);
+}
+
 .btn.ghost {
   border-color: transparent;
   background: transparent;

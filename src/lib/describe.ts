@@ -110,6 +110,16 @@ export function describe(entry: LogEntry): string {
     case 'alert.dismissed':
       if (has(`alerts.kind.${d.kind}`)) p.kind = t(`alerts.kind.${d.kind}`);
       break;
+    case 'goal.created':
+    case 'goal.saved':
+      if (has(`goals.kind.${d.kind}`)) p.kind = t(`goals.kind.${d.kind}`);
+      break;
+    case 'goal.entry': {
+      const amount = Number(d.amount ?? 0);
+      p.amount = formatMoney(Math.abs(amount));
+      if (amount < 0) return t('log.goal.withdrawal', p);
+      break;
+    }
   }
   const key = `log.${entry.action}`;
   return has(key) ? t(key, p) : entry.action;

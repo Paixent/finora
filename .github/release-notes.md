@@ -1,4 +1,13 @@
-## Neu in Finora 0.5.0
+## Neu in Finora 0.6.0
+
+- **Sparziele:** Leg Ziele an, zum Beispiel Urlaub oder ein neues Fahrrad, mit Betrag, Wunschdatum und Monatsrate. Finora zeigt, ob du im Plan liegst, welche Rate nötig wäre und wann du das Ziel bei deiner Rate erreichst. Neu in der Seitenleiste unter *Sparziele*.
+- **Rücklagen und Notgroschen:** Rücklagen für Auto, Reparaturen oder Jahresbeiträge, auch ohne festen Zielbetrag. Für den Notgroschen schlägt Finora drei Monatsausgaben vor. Eine Tabelle zeigt, auf welchem Konto das gesparte Geld liegt und was dort noch frei ist.
+- **Vermögen:** Alle Konten, Depots und offenen Raten in einer Zahl, mit Verlauf über Monate und Jahre. Neu unter *Vermögen*.
+- **Altersvorsorge:** Rechne aus, wie viel Kapital du zur Rente brauchst, um deine Rentenlücke zu schließen, ob deine Sparrate reicht und wie lange das Geld hält, in heutiger Kaufkraft. Unter *Vermögen → Altersvorsorge*.
+
+Wie gerechnet wird: [docs/SPAREN.md](https://github.com/Paixent/finora/blob/main/docs/SPAREN.md)
+
+## Ebenfalls neu: Budgets, Hinweise und Prognose
 
 - **Budgets mit Ampel:** Leg fest, wie viel du im Monat pro Kategorie ausgeben willst. Grün, gelb ab 80 %, rot darüber, dazu ein Strich, wie viel bis heute normal wäre. Finora schlägt passende Beträge aus deinen bisherigen Ausgaben vor. Neu in der Seitenleiste unter *Budgets*.
 - **Hinweise auf der Übersicht:** Finora warnt, wenn ein Girokonto in den nächsten 30 Tagen ins Minus oder über den Dispo rutscht, bei knappen Budgets, ungewöhnlich hohen oder vermutlich doppelten Abbuchungen, Preiserhöhungen und Kündigungsfristen. Den Dispo-Rahmen trägst du beim Girokonto ein.

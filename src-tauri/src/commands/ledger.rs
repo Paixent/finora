@@ -12,6 +12,7 @@ use crate::error::{FinoraError, Result};
 use crate::import::{self, ImportRecord, ImportResult, Preview, PreviewRequest};
 use crate::ledger::accounts::{self, Account, AccountInput};
 use crate::ledger::categories::{self, Category, CategoryInput, DeleteResult};
+use crate::ledger::networth;
 use crate::ledger::overview::{self, Overview};
 use crate::ledger::rules::{self, Rule, RuleInput, RuleTest};
 use crate::ledger::transactions::{self, Transaction, TxFilter, TxInput, TxPage};
@@ -58,7 +59,14 @@ pub async fn account_save(app: AppHandle, input: AccountInput) -> Result<Account
 
 #[tauri::command]
 pub async fn account_set_balance(app: AppHandle, id: String, balance: i64) -> Result<Account> {
-    let acc = db(&app, move |c| accounts::set_balance(c, &id, balance)).await?;
+    let acc = db(&app, move |c| {
+        let acc = accounts::set_balance(c, &id, balance)?;
+        // Depotwerte für den Vermögensverlauf merken
+        let today = chrono::Local::now().date_naive();
+        networth::remember(c, std::slice::from_ref(&acc), today)?;
+        Ok(acc)
+    })
+    .await?;
     log(
         &app,
         "accounts",

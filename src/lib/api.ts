@@ -24,7 +24,11 @@ import type {
   Config,
   Contract,
   ContractInput,
+  EntryInput,
   Forecast,
+  Goal,
+  GoalInput,
+  Goals,
   ImportPreview,
   ImportRecord,
   ImportResult,
@@ -32,10 +36,13 @@ import type {
   LogFilter,
   LogPage,
   Mapping,
+  NetWorth,
   Overview,
   Plan,
   PlanInput,
   RecurringSuggestion,
+  Retirement,
+  RetirementInput,
   Rule,
   RuleInput,
   RuleTest,
@@ -147,7 +154,15 @@ export const api = {
   forecast: (months: number, scenarios: Scenario[] = []) => call<Forecast>('forecast', { months, scenarios }),
   alerts: () => call<Alert[]>('alerts_list'),
   dismissAlert: (key: string) => call<void>('alert_dismiss', { key }),
-  resetAlerts: () => call<number>('alerts_reset')
+  resetAlerts: () => call<number>('alerts_reset'),
+  goals: () => call<Goals>('goals_list'),
+  saveGoal: (input: GoalInput) => call<Goal>('goal_save', { input }),
+  deleteGoal: (id: string) => call<void>('goal_delete', { id }),
+  saveGoalEntry: (input: EntryInput) => call<Goal>('goal_entry_save', { input }),
+  deleteGoalEntry: (id: string) => call<Goal>('goal_entry_delete', { id }),
+  netWorth: () => call<NetWorth>('net_worth'),
+  retirement: () => call<Retirement>('retirement_get'),
+  saveRetirement: (input: RetirementInput) => call<Retirement>('retirement_save', { input })
 };
 
 /** Fortschritt einer KI-Anfrage in mehreren Teilen. */

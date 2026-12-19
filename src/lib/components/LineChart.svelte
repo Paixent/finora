@@ -1,7 +1,7 @@
 <!--
-  Linienverlauf des voraussichtlichen Kontostands: eine Hauptlinie, optional eine
-  graue Vergleichslinie (ohne „Was wäre wenn“). Fadenkreuz mit Tooltip bei Maus
-  und Pfeiltasten; die Tabelle darunter auf der Seite ist die Textfassung.
+  Linienverlauf, z. B. voraussichtlicher Kontostand oder Vermögen: eine Hauptlinie,
+  optional eine graue Vergleichslinie. Fadenkreuz mit Tooltip bei Maus und
+  Pfeiltasten; die Tabelle auf der Seite ist die Textfassung.
 -->
 <script lang="ts" module>
   export interface ChartPoint {
@@ -21,14 +21,29 @@
   let {
     points,
     compare = false,
-    label
+    label,
+    names = null,
+    marker = null,
+    hint = null,
+    format = formatMoney
   }: {
     points: ChartPoint[];
     /** Vergleichslinie zeigen */
     compare?: boolean;
     /** Name des Diagramms für Screenreader */
     label: string;
+    /** Namen der beiden Linien (Legende, Tooltip) */
+    names?: { main: string; base: string } | null;
+    /** Senkrechte Markierung, z. B. Rentenbeginn */
+    marker?: { index: number; label: string } | null;
+    /** Bedienhinweis für Screenreader */
+    hint?: string | null;
+    /** Betrag (Cent) als Text, z. B. ohne Nachkommastellen */
+    format?: (cents: number) => string;
   } = $props();
+
+  const mainName = $derived(names?.main ?? t('forecast.series.scenarios'));
+  const baseName = $derived(names?.base ?? t('forecast.series.base'));
 
   const PLOT = 240;
   const AXIS = 30;
@@ -106,8 +121,8 @@
     const p = points[active ?? n - 1];
     if (!p) return '';
     return compare
-      ? `${p.label}: ${formatMoney(p.value)} (${t('forecast.series.scenarios')}), ${formatMoney(p.base)} (${t('forecast.series.base')})`
-      : `${p.label}: ${formatMoney(p.value)}`;
+      ? `${p.label}: ${format(p.value)} (${mainName}), ${format(p.base)} (${baseName})`
+      : `${p.label}: ${format(p.value)}`;
   });
 
   const tipLeft = $derived(active === null ? 0 : Math.min(Math.max(x(active), 90), width - 90));
@@ -116,8 +131,8 @@
 <div class="chart" bind:clientWidth={width}>
   {#if compare}
     <ul class="legend" aria-hidden="true">
-      <li><span class="key main"></span>{t('forecast.series.scenarios')}</li>
-      <li><span class="key base"></span>{t('forecast.series.base')}</li>
+      <li><span class="key main"></span>{mainName}</li>
+      <li><span class="key base"></span>{baseName}</li>
     </ul>
   {/if}
   <!-- Als Schieberegler bedienbar: Pfeiltasten springen von Monat zu Monat. -->
@@ -126,7 +141,7 @@
     height={TOP + PLOT + AXIS}
     viewBox={`0 0 ${width} ${TOP + PLOT + AXIS}`}
     role="slider"
-    aria-label={`${label}. ${t('forecast.chart.keys')}`}
+    aria-label={`${label}. ${hint ?? t('forecast.chart.keys')}`}
     aria-valuemin={0}
     aria-valuemax={n - 1}
     aria-valuenow={active ?? n - 1}
@@ -158,6 +173,11 @@
       {/if}
     {/each}
 
+    {#if marker && marker.index > 0 && marker.index < n}
+      <line class="mark" x1={x(marker.index)} x2={x(marker.index)} y1={TOP} y2={TOP + PLOT} />
+      <text class="mark-label" x={x(marker.index) + 6} y={TOP + 10}>{marker.label}</text>
+    {/if}
+
     {#if active !== null}
       <line class="cross" x1={x(active)} x2={x(active)} y1={TOP} y2={TOP + PLOT} />
     {/if}
@@ -169,9 +189,9 @@
 
     {#if last}
       <circle class="dot main" cx={x(n - 1)} cy={y(last.value)} r="4" />
-      <text class="end" x={x(n - 1) + 10} y={y(last.value) + 4}>{formatMoney(last.value)}</text>
+      <text class="end" x={x(n - 1) + 10} y={y(last.value) + 4}>{format(last.value)}</text>
       {#if baseLabel}
-        <text class="end muted" x={x(n - 1) + 10} y={y(last.base) + 4}>{formatMoney(last.base)}</text>
+        <text class="end muted" x={x(n - 1) + 10} y={y(last.base) + 4}>{format(last.base)}</text>
       {/if}
     {/if}
 
@@ -185,9 +205,9 @@
     {@const p = points[active]}
     <div class="tip" style:left={`${tipLeft}px`} aria-hidden="true">
       <span class="when">{p.label}</span>
-      <span class="row"><span class="key main"></span><strong>{formatMoney(p.value)}</strong>{#if compare}<span class="muted">{t('forecast.series.scenarios')}</span>{/if}</span>
+      <span class="row"><span class="key main"></span><strong>{format(p.value)}</strong>{#if compare}<span class="muted">{mainName}</span>{/if}</span>
       {#if compare}
-        <span class="row"><span class="key base"></span><strong>{formatMoney(p.base)}</strong><span class="muted">{t('forecast.series.base')}</span></span>
+        <span class="row"><span class="key base"></span><strong>{format(p.base)}</strong><span class="muted">{baseName}</span></span>
       {/if}
     </div>
   {/if}
@@ -236,6 +256,18 @@
   .cross {
     stroke: var(--line-strong);
     stroke-width: 1;
+  }
+
+  .mark {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+
+  .mark-label {
+    fill: var(--ink-2);
+    font-size: 12px;
+    font-weight: 560;
   }
 
   .line {

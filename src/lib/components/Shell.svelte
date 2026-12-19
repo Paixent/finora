@@ -21,6 +21,8 @@
     { href: '/vertraege', icon: 'calendar', key: 'nav.contracts' },
     { href: '/budgets', icon: 'gauge', key: 'nav.budgets' },
     { href: '/prognose', icon: 'trend', key: 'nav.forecast' },
+    { href: '/sparziele', icon: 'target', key: 'nav.goals' },
+    { href: '/vermoegen', icon: 'layers', key: 'nav.wealth' },
     { href: '/import', icon: 'upload', key: 'nav.import' },
     { href: '/logbuch', icon: 'list', key: 'nav.logbook', gap: true },
     { href: '/einstellungen', icon: 'sliders', key: 'nav.settings' }
