@@ -773,3 +773,81 @@ export interface Retirement {
   assets: number;
   outcome: RetirementOutcome | null;
 }
+
+// ---------- Berichte und Export ----------
+
+export type PeriodKind = 'month' | 'year';
+
+export interface Period {
+  kind: PeriodKind;
+  /** YYYY-MM oder YYYY */
+  key: string;
+  from: string;
+  to: string;
+  complete: boolean;
+}
+
+export interface ReportTotals {
+  income: number;
+  /** negativ */
+  expense: number;
+  net: number;
+  /** Prozent, eine Nachkommastelle; null ohne Einnahmen */
+  rate: number | null;
+  count: number;
+}
+
+export interface ReportCategoryLine {
+  /** Oberkategorie, null = ohne Kategorie */
+  categoryId: string | null;
+  amount: number;
+  previous: number;
+  share: number;
+  count: number;
+  budget: number | null;
+}
+
+export interface ReportPayee {
+  name: string;
+  amount: number;
+  count: number;
+}
+
+export interface ReportPoint {
+  /** YYYY-MM-DD oder YYYY-MM */
+  key: string;
+  income: number;
+  expense: number;
+}
+
+export interface Report {
+  period: Period;
+  previous: Period;
+  totals: ReportTotals;
+  previousTotals: ReportTotals;
+  expenses: ReportCategoryLine[];
+  income: ReportCategoryLine[];
+  series: ReportPoint[];
+  previousSeries: ReportPoint[];
+  payees: ReportPayee[];
+  largest: Transaction[];
+  uncategorized: number;
+  saved: number;
+  netWorth: number | null;
+  netWorthChange: number | null;
+  firstMonth: string | null;
+}
+
+export type ExportFormat = 'pdf' | 'xlsx';
+
+export interface ExportContext {
+  lang: string;
+  labels: Record<string, string>;
+  number: { decimal: string; group: string; prefix: string; suffix: string; percent: string };
+  datePattern: string;
+  periodLabel: string;
+  previousLabel: string;
+  pointLabels: string[];
+  categories: Record<string, { name: string; color: string | null }>;
+  theme: Record<string, string>;
+}

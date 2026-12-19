@@ -1,6 +1,6 @@
 // Macht aus einem Logbuch-Eintrag (Aktionsschlüssel + Details) einen lesbaren Satz.
 import { has, t } from './i18n/index.svelte';
-import { category, categoryPath, formatDay, formatMoney } from './ledger.svelte';
+import { category, categoryPath, formatDay, formatMoney, monthLabel } from './ledger.svelte';
 import type { LogEntry } from './types';
 
 const fieldKeys: Record<string, string> = {
@@ -59,6 +59,12 @@ export function describe(entry: LogEntry): string {
     case 'logbook.exported':
       p.format = String(d.format ?? '').toUpperCase();
       break;
+    case 'report.exported': {
+      const period = String(d.period ?? '');
+      p.format = d.format === 'xlsx' ? 'Excel' : String(d.format ?? '').toUpperCase();
+      p.period = /^\d{4}-\d{2}$/.test(period) ? monthLabel(period) : period;
+      break;
+    }
     case 'category.created':
     case 'category.updated':
     case 'category.deleted':

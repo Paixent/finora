@@ -9,7 +9,8 @@
     label: string;
     /** Kurze Achsenbeschriftung, z. B. „Jan.“ */
     short: string;
-    value: number;
+    /** Hauptlinie; `null` am Ende, z. B. für Tage nach heute */
+    value: number | null;
     base: number;
   }
 </script>
@@ -66,7 +67,8 @@
   }
 
   const domain = $derived.by(() => {
-    const values = points.flatMap((p) => (compare ? [p.value, p.base] : [p.value]));
+    const values = points.flatMap((p) => [...(p.value === null ? [] : [p.value]), ...(compare ? [p.base] : [])]);
+    if (!values.length) values.push(0);
     let lo = Math.min(...values);
     let hi = Math.max(...values);
     // Die Null zeigen, wenn sie ohnehin nah ist
@@ -93,13 +95,25 @@
     })
   );
 
-  const path = (get: (p: ChartPoint) => number) => points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(get(p)).toFixed(1)}`).join(' ');
+  const path = (get: (p: ChartPoint) => number | null) =>
+    points
+      .map((p, i) => [i, get(p)] as const)
+      .filter(([, v]) => v !== null)
+      .map(([i, v], k) => `${k ? 'L' : 'M'}${x(i).toFixed(1)},${y(v as number).toFixed(1)}`)
+      .join(' ');
 
   // Jede k-te Monatsbeschriftung, damit nichts überlappt
   const every = $derived(Math.max(1, Math.ceil(56 / Math.max(stepX, 1))));
-  const last = $derived(points[n - 1]);
+  // Lassen die Punkte selbst Beschriftungen leer, stehen die übrigen alle da
+  const given = $derived(points.some((p) => !p.short));
+  /** Letzter Punkt mit Wert der Hauptlinie */
+  const lastIndex = $derived(points.findLastIndex((p) => p.value !== null));
+  const last = $derived(points[lastIndex]);
   const zeroInside = $derived(domain.lo < 0 && domain.hi > 0);
-  const baseLabel = $derived(compare && last && Math.abs(y(last.base) - y(last.value)) >= 16);
+  const baseLabel = $derived(
+    compare && n > 0 && (!last || lastIndex < n - 1 || Math.abs(y(points[n - 1].base) - y(last.value ?? 0)) >= 16)
+  );
+  const show = (v: number | null) => (v === null ? '–' : format(v));
 
   function pick(e: PointerEvent) {
     const rect = (e.currentTarget as SVGElement).getBoundingClientRect();
@@ -121,8 +135,8 @@
     const p = points[active ?? n - 1];
     if (!p) return '';
     return compare
-      ? `${p.label}: ${format(p.value)} (${mainName}), ${format(p.base)} (${baseName})`
-      : `${p.label}: ${format(p.value)}`;
+      ? `${p.label}: ${show(p.value)} (${mainName}), ${format(p.base)} (${baseName})`
+      : `${p.label}: ${show(p.value)}`;
   });
 
   const tipLeft = $derived(active === null ? 0 : Math.min(Math.max(x(active), 90), width - 90));
@@ -166,8 +180,8 @@
     {/if}
 
     {#each points as p, i}
-      {#if i % every === 0 || i === n - 1}
-        {#if i === n - 1 || n - 1 - i >= every}
+      {#if given ? p.short : i % every === 0 || i === n - 1}
+        {#if given || i === n - 1 || n - 1 - i >= every}
           <text class="tick" x={x(i)} y={TOP + PLOT + 20} text-anchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}>{p.short}</text>
         {/if}
       {/if}
@@ -187,17 +201,17 @@
     {/if}
     <path class="line main" d={path((p) => p.value)} />
 
-    {#if last}
-      <circle class="dot main" cx={x(n - 1)} cy={y(last.value)} r="4" />
-      <text class="end" x={x(n - 1) + 10} y={y(last.value) + 4}>{format(last.value)}</text>
-      {#if baseLabel}
-        <text class="end muted" x={x(n - 1) + 10} y={y(last.base) + 4}>{format(last.base)}</text>
-      {/if}
+    {#if last && last.value !== null}
+      <circle class="dot main" cx={x(lastIndex)} cy={y(last.value)} r="4" />
+      <text class="end" x={x(lastIndex) + 10} y={y(last.value) + 4}>{format(last.value)}</text>
+    {/if}
+    {#if baseLabel}
+      <text class="end muted" x={x(n - 1) + 10} y={y(points[n - 1].base) + 4}>{format(points[n - 1].base)}</text>
     {/if}
 
     {#if active !== null}
       {#if compare}<circle class="dot base" cx={x(active)} cy={y(points[active].base)} r="4" />{/if}
-      <circle class="dot main" cx={x(active)} cy={y(points[active].value)} r="4" />
+      {#if points[active].value !== null}<circle class="dot main" cx={x(active)} cy={y(points[active].value ?? 0)} r="4" />{/if}
     {/if}
   </svg>
 
@@ -205,7 +219,7 @@
     {@const p = points[active]}
     <div class="tip" style:left={`${tipLeft}px`} aria-hidden="true">
       <span class="when">{p.label}</span>
-      <span class="row"><span class="key main"></span><strong>{format(p.value)}</strong>{#if compare}<span class="muted">{mainName}</span>{/if}</span>
+      <span class="row"><span class="key main"></span><strong>{show(p.value)}</strong>{#if compare}<span class="muted">{mainName}</span>{/if}</span>
       {#if compare}
         <span class="row"><span class="key base"></span><strong>{format(p.base)}</strong><span class="muted">{baseName}</span></span>
       {/if}

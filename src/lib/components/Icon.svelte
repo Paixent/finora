@@ -83,7 +83,8 @@
         'm22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65'
       ]
     },
-    minus: { d: ['M5 12h14'] }
+    minus: { d: ['M5 12h14'] },
+    chart: { d: ['M3 3v18h18', 'M7 16v-5', 'M12 16V7', 'M17 16v-8'] }
   };
 
   let { name, size = 18 }: { name: string; size?: number } = $props();

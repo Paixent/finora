@@ -12,6 +12,7 @@ mod config;
 mod crypto;
 mod db;
 mod error;
+mod export;
 mod import;
 mod keystore;
 mod ledger;
@@ -118,6 +119,10 @@ pub fn run() {
             commands::wealth::net_worth,
             commands::wealth::retirement_get,
             commands::wealth::retirement_save,
+            commands::reports::report_get,
+            commands::reports::report_export,
+            commands::reports::export_open,
+            commands::reports::export_reveal,
         ])
         .run(tauri::generate_context!())
         .expect("Finora konnte nicht gestartet werden");

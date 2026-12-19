@@ -44,9 +44,12 @@ pub struct AppState {
     pub pending_import: Mutex<Option<PendingImport>>,
     /// KI-Anfrage, deren Vorschau gezeigt wurde und die auf „Senden“ wartet.
     pub pending_ai: Mutex<Option<PendingAi>>,
+    /// Dateien, die Finora in dieser Sitzung exportiert hat; nur diese darf
+    /// die Oberfläche öffnen oder im Ordner zeigen lassen.
+    pub exported: Mutex<Vec<PathBuf>>,
 }
 
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     // Ein Absturz in einem anderen Thread soll die App nicht dauerhaft blockieren.
     m.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
@@ -61,6 +64,7 @@ impl AppState {
             updating: AtomicBool::new(false),
             pending_import: Mutex::new(None),
             pending_ai: Mutex::new(None),
+            exported: Mutex::new(Vec::new()),
             paths,
         }
     }

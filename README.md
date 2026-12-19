@@ -21,7 +21,7 @@
 
 Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Ausgaben automatisch von der Bank holen, Kategorien zuordnen und daraus Budgets, Prognosen, Warnungen, Rücklagen und Altersvorsorge berechnen. Alle Daten bleiben auf deinem Computer, in einer verschlüsselten Datenbank.
 
-> **Stand: Phase 5a (Sparziele, Vermögen, Altersvorsorge).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen per Regel oder auf Wunsch per KI Kategorien zuordnen, Abos, Verträge und Ratenkäufe im Blick behalten, Budgets mit Ampel setzen, vor Minus und auffälligen Abbuchungen gewarnt werden, sehen, wie sich das Geld in den nächsten Monaten entwickelt, auf Ziele sparen, das Nettovermögen verfolgen und die Altersvorsorge durchrechnen. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
+> **Stand: Phase 5 (Sparziele, Vermögen, Altersvorsorge, Berichte und Export).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen per Regel oder auf Wunsch per KI Kategorien zuordnen, Abos, Verträge und Ratenkäufe im Blick behalten, Budgets mit Ampel setzen, vor Minus und auffälligen Abbuchungen gewarnt werden, sehen, wie sich das Geld in den nächsten Monaten entwickelt, auf Ziele sparen, das Nettovermögen verfolgen, die Altersvorsorge durchrechnen und Monats- und Jahresberichte als PDF oder Excel speichern. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
 
 ## Was Finora heute kann
 
@@ -41,6 +41,8 @@ Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Au
 - **Sparziele und Rücklagen:** Töpfe für Urlaub, ein neues Rad oder Autoreparaturen, mit Zielbetrag, Datum und Sparrate. Finora zeigt, ob die Rate reicht, welche Rate nötig wäre und wie viel auf jedem Konto schon verplant ist. Für den Notgroschen schlägt es drei Monatsausgaben vor.
 - **Nettovermögen:** was dir gehört minus Dispo, Kreditkarte und offene Raten, heute und als Verlauf Monat für Monat. Depotwerte merkt sich Finora jeden Monat.
 - **Altersvorsorge-Rechner:** Rentenlücke, nötiges Kapital zum Rentenbeginn und nötige Sparrate, in heutiger Kaufkraft und mit deinen eigenen Annahmen zu Rendite und Inflation. Details: [docs/SPAREN.md](docs/SPAREN.md).
+- **Berichte:** ein Monat oder ein Jahr auf einen Blick: Einnahmen, Ausgaben, Saldo und Sparquote im Vergleich zum Zeitraum davor, Ausgaben und Einnahmen nach Kategorie (mit Budget), größte Empfänger und Ausgaben, Gespartes und Vermögen.
+- **Export als PDF und Excel:** Berichte als gesetztes PDF zum Ablegen und Drucken oder als Excel-Arbeitsmappe mit Formeln, Diagrammen und allen Umsätzen. Beide übernehmen Sprache, Zahlenformat und die Farben des Themes. Details: [docs/BERICHTE.md](docs/BERICHTE.md).
 - **KI-Zuordnung (optional):** Was keine Regel erkennt, schlägt eine KI vor: Claude (API oder Claude Code), ChatGPT, Gemini, Mistral oder lokal mit Ollama. Vorher zeigt Finora genau, was gesendet wird; IBANs, Nummern, E-Mail-Adressen und Namen von Privatpersonen ersetzt es durch Platzhalter. Du prüfst jeden Vorschlag, und auf Wunsch entstehen daraus neue Regeln. Details: [docs/KI.md](docs/KI.md).
 
 **Sicherheit und Komfort**
@@ -76,7 +78,7 @@ Die Warnungen erscheinen, weil Finora nicht mit einem kostenpflichtigen Entwickl
 | 4a ✅ | Verträge und Abos (automatisch erkannt), Kündigungsfristen, Ratenkäufe, BNPL und Kredite |
 | 4b ✅ | Budgets mit Ampel, Warnungen (Dispo, ungewöhnliche Ausgaben, doppelte Abbuchungen), Prognosen und „Was wäre wenn“ |
 | 5a ✅ | Sparziele und Rücklagen, Notgroschen, Nettovermögen im Verlauf, Altersvorsorge-Rechner |
-| 5b | Berichte, PDF- und Excel-Export im Theme-Stil |
+| 5b ✅ | Berichte, PDF- und Excel-Export im Theme-Stil |
 | 6 | Themes und Sprachen als Dateien, Plugin-System (Sandbox) und Marketplace |
 | später | Trade-Republic-PDF und pytr, Belege mit OCR, Android-App, Sync über einen eigenen Raspberry Pi |
 
@@ -92,11 +94,11 @@ cd src-tauri && cargo test
 
 Voraussetzungen, Projektaufbau und Tests stehen in [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), wie eine neue Version veröffentlicht wird in [docs/RELEASES.md](docs/RELEASES.md).
 
-**Technik:** [Tauri 2](https://tauri.app) mit Rust-Kern, Oberfläche in Svelte 5 und TypeScript, Datenbank SQLite/SQLCipher.
+**Technik:** [Tauri 2](https://tauri.app) mit Rust-Kern, Oberfläche in Svelte 5 und TypeScript, Datenbank SQLite/SQLCipher, PDF-Satz mit [Typst](https://typst.app), Excel mit [rust_xlsxwriter](https://github.com/jmcnamara/rust_xlsxwriter).
 
 ## Lizenz
 
-Finora steht unter der [GNU Affero General Public License v3.0](LICENSE). Du darfst den Code nutzen, ändern und weitergeben, solange abgeleitete Versionen (auch als Online-Dienst) ebenfalls quelloffen unter der AGPL bleiben.
+Finora steht unter der [GNU Affero General Public License v3.0](LICENSE). Die mitgelieferte Schrift Hanken Grotesk steht unter der [SIL Open Font License](src-tauri/fonts/OFL.txt). Du darfst den Code nutzen, ändern und weitergeben, solange abgeleitete Versionen (auch als Online-Dienst) ebenfalls quelloffen unter der AGPL bleiben.
 
 ---
 

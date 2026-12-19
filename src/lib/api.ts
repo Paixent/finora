@@ -25,6 +25,8 @@ import type {
   Contract,
   ContractInput,
   EntryInput,
+  ExportContext,
+  ExportFormat,
   Forecast,
   Goal,
   GoalInput,
@@ -38,9 +40,11 @@ import type {
   Mapping,
   NetWorth,
   Overview,
+  PeriodKind,
   Plan,
   PlanInput,
   RecurringSuggestion,
+  Report,
   Retirement,
   RetirementInput,
   Rule,
@@ -162,7 +166,14 @@ export const api = {
   deleteGoalEntry: (id: string) => call<Goal>('goal_entry_delete', { id }),
   netWorth: () => call<NetWorth>('net_worth'),
   retirement: () => call<Retirement>('retirement_get'),
-  saveRetirement: (input: RetirementInput) => call<Retirement>('retirement_save', { input })
+  saveRetirement: (input: RetirementInput) => call<Retirement>('retirement_save', { input }),
+
+  // Berichte und Export
+  report: (kind: PeriodKind, key: string) => call<Report>('report_get', { kind, key }),
+  exportReport: (kind: PeriodKind, key: string, format: ExportFormat, path: string, context: ExportContext) =>
+    call<string>('report_export', { kind, key, format, path, context }),
+  exportOpen: (path: string) => call<void>('export_open', { path }),
+  exportReveal: (path: string) => call<void>('export_reveal', { path })
 };
 
 /** Fortschritt einer KI-Anfrage in mehreren Teilen. */

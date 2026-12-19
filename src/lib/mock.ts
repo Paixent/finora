@@ -4,6 +4,7 @@ import { aiMock } from './mock-ai';
 import { commitmentsMock } from './mock-commitments';
 import { ledgerMock } from './mock-ledger';
 import { planningMock } from './mock-planning';
+import { reportsMock } from './mock-reports';
 import { wealthMock } from './mock-wealth';
 import type { Config, LogEntry, LogFilter, Status, UpdateStatus } from './types';
 
@@ -142,6 +143,8 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       if (planning.handled) return planning.value;
       const wealth = wealthMock(cmd, args);
       if (wealth.handled) return wealth.value;
+      const reports = reportsMock(cmd, args);
+      if (reports.handled) return reports.value;
       const ai = await aiMock(cmd, args);
       if (ai.handled) return ai.value;
       throw { code: 'other', message: `Unbekannter Befehl ${cmd}` };

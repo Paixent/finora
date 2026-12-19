@@ -4,6 +4,7 @@ pub mod ai;
 pub mod commitments;
 pub mod ledger;
 pub mod planning;
+pub mod reports;
 pub mod wealth;
 
 use std::fs;

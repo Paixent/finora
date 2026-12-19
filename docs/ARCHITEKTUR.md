@@ -8,7 +8,8 @@
 │  ├─ routes/  Übersicht, Umsätze,     IPC    ├─ commands/    Befehle          │
 │  │   Konten, Kategorien, Verträge,  ◄────►  ├─ vault.rs     Einrichten/Sperre│
 │  │   Budgets, Prognose, Sparziele,          ├─ auth/        Hello, Touch ID  │
-│  │   Vermögen, Import, Logbuch …            │                                │
+│  │   Vermögen, Berichte, Import …           ├─ export/      PDF (Typst),     │
+│  │                                          │               Excel            │
 │  ├─ lib/components/  Dialoge,               ├─ keystore/    Schlüsselspeicher│
 │  │   Seitenleiste, Update-Leiste            ├─ db/          SQLCipher + Schema│
 │  ├─ lib/ledger.svelte.ts  Konten,           ├─ ledger/      Konten, Buchungen,│
@@ -79,6 +80,15 @@
 - `ledger/networth.rs`: Besitz = Konten mit Guthaben (auch Depots), Schulden = Konten im Minus + offene Raten (`plans::derive` am Monatsende, ab dem Monat der ersten Rate). Verlauf vom heutigen Stand rückwärts minus spätere Buchungen, höchstens 120 Monate, ab dem ersten Monat mit Daten. Für Depots zählt ein gemerkter Monatsstand (`balance_snapshots`), der beim Öffnen der Seite und beim Korrigieren des Kontostands geschrieben wird. Nur für Depots, weil andere Konten sich verlässlich aus den Buchungen ergeben.
 - `ledger/retirement.rs`: Eingaben als JSON in `meta` (`retirement_plan`). Rechnung in heutiger Kaufkraft mit realer Monatsrendite `((1 + r) / (1 + i))^(1/12) − 1`: Lücke = Wunsch − Renten; nötiges Kapital = Barwert der Lücke über die Auszahlungsjahre; erwartetes Kapital = Vermögen verzinst + Endwert der Sparrate; nötige Rate daraus zurückgerechnet. Der Verlauf nach Alter wird Monat für Monat simuliert (je Lebensjahr ein Punkt). Reine Funktion `compute`, getestet mit Nullrendite und bereits begonnener Rente.
 - Befehle in `commands/wealth.rs`, Logbuch-Kategorie `wealth`.
+
+## Berichte und Export
+
+- `ledger/reports.rs`: Monats- oder Jahresbericht (`report(kind, key, today)`) mit dem Zeitraum davor zum Vergleich. Umbuchungen (Kategorien der Art `transfer`) zählen nicht. Ausgaben sind alle Abbuchungen, Einnahmen alle Eingänge, beide nach Oberkategorie gruppiert, so dass die Kategorie-Tabellen genau die Gesamtwerte ergeben. Dazu Verlauf je Tag oder Monat, die zehn größten Empfänger und Ausgaben, Anzahl ohne Kategorie, Budgets (nur im Monat), Einzahlungen in Töpfe (`goal_entries`) und Nettovermögen am Ende des Zeitraums (`networth`). Gespeichert wird nichts.
+- `export/mod.rs`: Was die Oberfläche beisteuert (`ExportContext`): Texte unter `export.*` aus der Sprachdatei, Zahlen- und Datumsformat aus `Intl`, Kategorienamen und -farben und die Farben des aktiven Themes in der hellen Variante (`exportColors()` in `src/lib/theme.ts` liest sie aus den Stilregeln). Farben werden auf `#rrggbb` geprüft, fehlende durch Standardwerte ersetzt.
+- `export/pdf.rs` + `export/report.typ`: PDF mit [Typst](https://typst.app) als Bibliothek. Vorlage und Schrift (Hanken Grotesk, `src-tauri/fonts/`, SIL Open Font License) sind ins Programm eingebettet; die Vorlage liest nur `data.json` mit fertig formatierten Texten. Dateizugriffe aus der Vorlage gibt es nicht. Diagramm im Monat: Ausgaben aufsummiert gegen den Vormonat, im Jahr Säulen für Einnahmen und Ausgaben je Monat. Vergleichsspalten entfallen, wenn es für den Zeitraum davor keine Daten gibt.
+- `export/xlsx.rs`: Excel mit `rust_xlsxwriter`, drei Blätter (Übersicht mit Kennzahlen und Kategorien, Verlauf je Tag oder Monat mit Diagramm, alle Umsätze als Excel-Tabelle mit Summenzeile). Summen, Anteile und Veränderungen sind Formeln mit vorberechnetem Ergebnis, damit auch Programme ohne Neuberechnung (z. B. Vorschauen) die Werte zeigen.
+- `commands/reports.rs`: `report_get`, `report_export` (Pfad muss absolut sein und zur Endung passen; die Datei schreibt der Kern), `export_open` und `export_reveal` nur für Dateien, die in dieser Sitzung exportiert wurden. Logbuch-Kategorie `reports`.
+- In der Oberfläche zeigt `BarChart.svelte` Säulen für zwei Reihen (`--chart-1`, `--chart-2`, geprüft auf Farbsehschwäche und Kontrast); `LineChart.svelte` kann die Hauptlinie früher enden lassen (laufender Monat bis heute).
 
 ## Import
 

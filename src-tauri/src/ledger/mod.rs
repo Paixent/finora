@@ -1,5 +1,5 @@
 //! Fachdaten: Konten, Buchungen, Kategorien, Regeln, Verträge, Ratenkäufe,
-//! Budgets, Warnungen, Prognosen, Sparziele, Vermögen und Altersvorsorge.
+//! Budgets, Warnungen, Prognosen, Sparziele, Vermögen, Altersvorsorge und Berichte.
 //!
 //! Beträge sind ganze Cent (`i64`), negativ = Ausgabe. Datumswerte sind Text im
 //! Format `YYYY-MM-DD`, Zeitstempel RFC 3339 in UTC. Alle Tabellen sind für
@@ -17,6 +17,7 @@ pub mod networth;
 pub mod overview;
 pub mod plans;
 pub mod recurring;
+pub mod reports;
 pub mod retirement;
 pub mod rules;
 pub mod transactions;
