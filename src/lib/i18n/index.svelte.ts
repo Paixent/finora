@@ -27,7 +27,12 @@ export function setLocale(code: string | null | undefined) {
   if (typeof document !== 'undefined') document.documentElement.lang = i18n.locale;
 }
 
+/**
+ * Text zum Schlüssel, Platzhalter wie {count} werden ersetzt.
+ * Für `count === 1` gibt es optional eine Einzahl unter `<key>.one`.
+ */
 export function t(key: string, params: Record<string, string | number> = {}): string {
+  if (params.count === 1 && has(`${key}.one`)) key = `${key}.one`;
   const text = locales[i18n.locale]?.[key] ?? locales.en[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (_, name: string) =>
     name in params ? String(params[name]) : `{${name}}`

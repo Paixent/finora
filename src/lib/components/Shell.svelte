@@ -4,17 +4,21 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { api } from '$lib/api';
-  import { app, refreshStatus } from '$lib/app.svelte';
+  import { app, errorText, refreshStatus } from '$lib/app.svelte';
+  import { ledger, loadLedger } from '$lib/ledger.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
 
   let { children }: { children: Snippet } = $props();
 
-  const nav = [
+  const nav: { href: string | null; icon: string; key: string; gap?: boolean }[] = [
     { href: '/', icon: 'home', key: 'nav.overview' },
-    { href: null, icon: 'wallet', key: 'nav.accounts' },
-    { href: '/logbuch', icon: 'list', key: 'nav.logbook' },
+    { href: '/umsaetze', icon: 'swap', key: 'nav.transactions' },
+    { href: '/konten', icon: 'wallet', key: 'nav.accounts' },
+    { href: '/kategorien', icon: 'tag', key: 'nav.categories' },
+    { href: '/import', icon: 'upload', key: 'nav.import' },
+    { href: '/logbuch', icon: 'list', key: 'nav.logbook', gap: true },
     { href: '/einstellungen', icon: 'sliders', key: 'nav.settings' }
   ];
 
@@ -28,9 +32,12 @@
     await refreshStatus();
   }
 
+  let loadError = $state<string | null>(null);
+
   // Automatische Sperre nach Inaktivität.
   let lastActivity = Date.now();
   onMount(() => {
+    loadLedger().catch((e) => (loadError = errorText(e)));
     const touch = () => (lastActivity = Date.now());
     const events = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
@@ -60,7 +67,7 @@
 
     <ul>
       {#each nav as item}
-        <li>
+        <li class:gap={item.gap}>
           {#if item.href}
             <a href={item.href} class:active={isActive(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
               <Icon name={item.icon} />
@@ -88,7 +95,11 @@
 
   <main class="content">
     <div class="inner">
-      {@render children()}
+      {#if loadError}
+        <p class="notice error" role="alert">{loadError}</p>
+      {:else if ledger.loaded}
+        {@render children()}
+      {/if}
     </div>
   </main>
 </div>
@@ -137,6 +148,12 @@
     padding: 0;
     display: grid;
     gap: 2px;
+  }
+
+  li.gap {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
   }
 
   li a,
@@ -200,5 +217,11 @@
   .inner {
     max-width: var(--content);
     padding: 40px 48px 64px;
+  }
+
+  @media (min-width: 1500px) {
+    .inner {
+      max-width: calc(var(--content) + 160px);
+    }
   }
 </style>

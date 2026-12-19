@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use crate::config::Config;
 use crate::error::{FinoraError, Result};
+use crate::import::PendingImport;
 use crate::keystore::Keystore;
 use crate::logbook::{self, Entry, Level};
 
@@ -38,6 +39,8 @@ pub struct AppState {
     db: Mutex<Option<Connection>>,
     /// Läuft gerade eine Update-Prüfung?
     pub updating: AtomicBool,
+    /// Import-Vorschau, die auf Bestätigung wartet (wird beim Sperren verworfen).
+    pub pending_import: Mutex<Option<PendingImport>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -53,6 +56,7 @@ impl AppState {
             config: Mutex::new(config),
             db: Mutex::new(None),
             updating: AtomicBool::new(false),
+            pending_import: Mutex::new(None),
             paths,
         }
     }
@@ -105,7 +109,25 @@ impl AppState {
 
     /// Schließt die Datenbank (Sperren). Gibt zurück, ob sie offen war.
     pub fn close_db(&self) -> bool {
+        lock(&self.pending_import).take();
         lock(&self.db).take().is_some()
+    }
+
+    /// Merkt sich eine Import-Vorschau (ersetzt eine ältere).
+    pub fn set_pending_import(&self, pending: PendingImport) {
+        *lock(&self.pending_import) = Some(pending);
+    }
+
+    /// Holt die Import-Vorschau mit dieser ID, falls sie noch aktuell ist.
+    pub fn pending_import(&self, id: &str) -> Option<PendingImport> {
+        lock(&self.pending_import)
+            .as_ref()
+            .filter(|p| p.id == id)
+            .cloned()
+    }
+
+    pub fn clear_pending_import(&self) {
+        lock(&self.pending_import).take();
     }
 
     /// Schreibt einen Logbuch-Eintrag. Ist die Datenbank gesperrt, landet er in

@@ -1,6 +1,6 @@
 // Zentraler Zustand der Oberfläche.
 import { api, asApiError, onUpdateStatus } from './api';
-import { setLocale, t } from './i18n/index.svelte';
+import { has, setLocale, t } from './i18n/index.svelte';
 import { applyTheme } from './theme';
 import type { ApiError, Config, Status, UpdateStatus } from './types';
 
@@ -71,7 +71,9 @@ export function authReason(kind: 'unlock' | 'setup'): string {
 /** Fehlermeldung in der aktuellen Sprache. */
 export function errorText(e: unknown): string {
   const err = asApiError(e);
-  const key = `errors.${err.code}`;
+  // Mit Detail genauer, z. B. errors.invalid.iban statt errors.invalid.
+  const specific = err.detail ? `errors.${err.code}.${err.detail}` : null;
+  const key = specific && has(specific) ? specific : `errors.${err.code}`;
   const translated = t(key, { method: methodName(), message: err.message });
   return translated === key ? t('errors.generic', { message: err.message }) : translated;
 }

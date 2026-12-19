@@ -27,7 +27,17 @@ pub fn open(path: &Path, key: &DbKey) -> Result<Connection> {
          PRAGMA secure_delete = ON;",
     )?;
     migrations::migrate(&conn)?;
+    crate::ledger::categories::seed_defaults(&conn)?;
     Ok(conn)
+}
+
+/// Verschlüsselte Testdatenbank in einem temporären Ordner.
+#[cfg(test)]
+pub fn test_conn() -> (tempfile::TempDir, Connection) {
+    let dir = tempfile::tempdir().unwrap();
+    let key = crypto::generate_key().unwrap();
+    let conn = open(&dir.path().join("test.db"), &key).unwrap();
+    (dir, conn)
 }
 
 fn apply_key(conn: &Connection, key: &DbKey) -> Result<()> {

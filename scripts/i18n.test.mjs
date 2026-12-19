@@ -34,3 +34,14 @@ test('Alle im Code benutzten festen Schlüssel existieren', () => {
   }
   assert.deepEqual(missing, []);
 });
+
+test('Alle Standard-Kategorien haben einen Namen', () => {
+  const defaults = JSON.parse(readFileSync(new URL('../src/lib/ledger/defaults.json', import.meta.url), 'utf8'));
+  const keys = defaults.categories.flatMap((c) => [c.key, ...(c.children ?? [])]);
+  assert.deepEqual(keys.filter((k) => !(`category.${k}` in base)), []);
+});
+
+test('Einzahl-Varianten (.one) haben einen Grundtext', () => {
+  const orphans = Object.keys(base).filter((k) => k.endsWith('.one') && !(k.slice(0, -4) in base));
+  assert.deepEqual(orphans, []);
+});

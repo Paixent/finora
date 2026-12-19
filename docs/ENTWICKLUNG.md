@@ -29,17 +29,18 @@ Ohne Tauri springt eine Attrappe des Rust-Kerns ein (`src/lib/mock.ts`). Über U
 - `http://localhost:1420/?state=needs_setup&platform=windows`
 - `http://localhost:1420/?state=locked&platform=macos&mode=dark`
 - `http://localhost:1420/logbuch?state=unlocked&lang=en`
+- `http://localhost:1420/?state=unlocked&demo=1` (Beispielkonten und drei Monate Buchungen, `src/lib/mock-ledger.ts`)
 - `&auth=off` (Systemanmeldung nicht verfügbar), `&update=available` (Update simulieren), `&theme=schwarz-weiss`
 
 ## Prüfen und testen
 
 ```bash
 npm run check          # Svelte- und TypeScript-Typen
-npm test               # Sprachdateien, Versionsnummern, Updater-Konfiguration
+npm test               # Sprachdateien, Kategorienamen, Versionsnummern, Updater-Konfiguration
 cd src-tauri
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
-cargo test             # Verschlüsselung, Schlüssel, Logbuch, Tresor-Ablauf
+cargo test             # Verschlüsselung, Logbuch, Tresor, Konten, Regeln, CSV-Formate, Duplikate
 ```
 
 Die GitHub Action **CI** führt das bei jedem Push aus und baut auf `main` zusätzlich Test-Installer für Windows und macOS (unter *Actions* → Lauf → *Artifacts*, ohne Update-Signatur).
@@ -49,8 +50,11 @@ Die GitHub Action **CI** führt das bei jedem Push aus und baut auf `main` zusä
 ```
 finora/
 ├─ src/                    Oberfläche (SvelteKit als Single-Page-App)
-│  ├─ routes/              Seiten: Übersicht, logbuch/, einstellungen/
-│  ├─ lib/components/      Einrichtung, Sperre, Seitenleiste, Update-Leiste, ⓘ-Erklärung
+│  ├─ routes/              Seiten: Übersicht, umsaetze/, konten/, kategorien/, import/, logbuch/, einstellungen/
+│  ├─ lib/components/      Einrichtung, Sperre, Seitenleiste, Update-Leiste, ⓘ-Erklärung, Dialog
+│  ├─ lib/components/ledger/  Dialoge für Buchung, Konto, Kategorie, Regel; Betrag, Kategorie-Auswahl
+│  ├─ lib/ledger/defaults.json  Standard-Kategorien und -Regeln
+│  ├─ lib/ledger.svelte.ts Konten und Kategorien für alle Seiten, Geld- und Datumsformat
 │  ├─ lib/i18n/locales/    Sprachdateien (en.json ist die Basis)
 │  ├─ lib/api.ts           Aufrufe an den Rust-Kern
 │  └─ app.css              Themes und Grundstil
@@ -65,7 +69,7 @@ finora/
 ## Eine neue Sprache hinzufügen
 
 1. `src/lib/i18n/locales/en.json` kopieren, z. B. nach `fr.json`.
-2. Alle Werte übersetzen, die Platzhalter in `{geschweiften Klammern}` unverändert lassen.
+2. Alle Werte übersetzen, die Platzhalter in `{geschweiften Klammern}` unverändert lassen. Schlüssel mit `.one` am Ende sind die Einzahl (für `count = 1`), z. B. `tx.count.one` = „{count} Buchung“.
 3. In `src/lib/i18n/index.svelte.ts` importieren und in `locales` eintragen.
 4. `npm test` prüft, ob nichts fehlt.
 

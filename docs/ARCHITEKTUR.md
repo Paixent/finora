@@ -5,13 +5,17 @@
 │                                                                              │
 │  Oberfläche (Svelte 5, TypeScript)          Rust-Kern (Tauri 2)              │
 │  src/                                       src-tauri/src/                   │
-│  ├─ routes/  Übersicht, Logbuch,     IPC    ├─ commands.rs  Befehle          │
-│  │           Einstellungen          ◄────►  ├─ vault.rs     Einrichten/Sperre│
-│  ├─ lib/components/  Einrichtung,           ├─ auth/        Hello, Touch ID  │
-│  │           Sperre, Update-Leiste          ├─ keystore/    Schlüsselspeicher│
-│  ├─ lib/i18n/  Sprachdateien                ├─ db/          SQLCipher + Schema│
-│  └─ app.css   Themes (CSS-Variablen)        ├─ logbook.rs   Logbuch          │
-│                                             ├─ updater.rs   Auto-Update      │
+│  ├─ routes/  Übersicht, Umsätze,     IPC    ├─ commands/    Befehle          │
+│  │   Konten, Kategorien, Import,    ◄────►  ├─ vault.rs     Einrichten/Sperre│
+│  │   Logbuch, Einstellungen                 ├─ auth/        Hello, Touch ID  │
+│  ├─ lib/components/  Dialoge,               ├─ keystore/    Schlüsselspeicher│
+│  │   Seitenleiste, Update-Leiste            ├─ db/          SQLCipher + Schema│
+│  ├─ lib/ledger.svelte.ts  Konten,           ├─ ledger/      Konten, Buchungen,│
+│  │   Kategorien, Geld- und Datumsformat     │               Kategorien, Regeln│
+│  ├─ lib/ledger/defaults.json  Standard-     ├─ import/      CSV lesen,       │
+│  │   Kategorien und -Regeln (auch für Rust) │               Duplikate        │
+│  ├─ lib/i18n/  Sprachdateien                ├─ logbook.rs   Logbuch          │
+│  └─ app.css   Themes (CSS-Variablen)        ├─ updater.rs   Auto-Update      │
 │                                             └─ config.rs    Einstellungen    │
 └──────────────────────────────────────────────────────────────────────────────┘
           │ Windows Hello / Touch ID     │ Credential Manager / Keychain
@@ -38,6 +42,22 @@
 
 - `db/migrations.rs` enthält nummerierte Migrationen; die erreichte Stufe steht in `PRAGMA user_version`. Bestehende Migrationen werden nie geändert.
 - Vorbereitung für Sync (Raspberry Pi, Android): Fachdaten-Tabellen bekommen zufällige Text-IDs, `created_at`, `updated_at` und `deleted_at` statt fortlaufender Nummern. Jede Datenbank hat eine zufällige `device_id` in `meta`.
+
+## Konten, Buchungen, Kategorien
+
+- **Beträge sind ganze Cent** (`i64`), Daten `YYYY-MM-DD`, Zeitstempel RFC 3339 in UTC. Keine Fließkommazahlen für Geld.
+- **Saldo** = Anfangsbestand des Kontos + Summe seiner Buchungen. „Kontostand korrigieren“ ändert nur den Anfangsbestand.
+- **Standard-Kategorien und -Regeln** stehen in `src/lib/ledger/defaults.json`. Rust bindet die Datei beim Kompilieren ein und legt sie beim ersten Entsperren an (Merker `seeded_defaults` in `meta`). Ihre IDs sind fest (`b-<schlüssel>`, Regeln `b-rule-…`), Namen kommen aus den Sprachdateien (`category.<schlüssel>`), bis man sie umbenennt. Neue Standard-Einträge nur anhängen, Schlüssel nie umbenennen.
+- **Kategorien** haben eine Ebene Unterkategorien. Die Art (Ausgabe, Einnahme, Umbuchung) erbt die Unterkategorie von der Hauptkategorie. Umbuchungen zählen nicht in Monatssummen.
+- **Regeln** (`ledger/rules.rs`): Vergleich auf „gefaltetem“ Text (klein, ä→ae, ß→ss, Leerraum zusammengefasst). Reihenfolge: eigene vor mitgelieferten, Priorität, Genauigkeit (IBAN > ist genau > beginnt mit > enthält), längeres Muster. Buchungen an eine eigene IBAN werden zu Umbuchungen. Regeln überschreiben nie eine von Hand gesetzte Kategorie (`category_source = 'manual'`).
+
+## Import
+
+- `import/csv.rs` dekodiert (UTF-8, UTF-16, Windows-1252/ISO-8859-15), erkennt Trennzeichen, Kopfzeile und Format (Sparkasse CSV-CAMT/MT940, Trade Republic, sonst allgemein) und liefert Zeilen mit Cent-Beträgen. Für das allgemeine Format kann die Oberfläche eine Spaltenzuordnung (`Mapping`) mitschicken.
+- `import/mod.rs` vergleicht mit dem Bestand: Fingerabdruck = SHA-256 über Datum, Betrag, Empfänger und Zweck (normalisiert); bei Trade Republic zusätzlich die Transaktions-ID. Gleiche Buchungen in einer Datei werden mitgezählt, nicht zusammengelegt. „Mögliche Duplikate“ sind gleicher Betrag, ±3 Tage und ähnlicher Empfänger oder manuell erfasst.
+- Die Vorschau liegt bis zum Import im Speicher (`AppState::pending_import`) und wird beim Sperren verworfen. `import_commit` prüft die Zeilen erneut, falls sich der Bestand inzwischen geändert hat.
+- Gelöschte Buchungen behalten ihren Fingerabdruck, damit sie beim nächsten Import nicht zurückkommen. „Import rückgängig“ und „Konto löschen“ leeren ihn.
+- Die Befehle für Konten, Buchungen und Import sind `async` und laufen mit `spawn_blocking`, damit große Dateien die Oberfläche nicht blockieren. Ins Logbuch wird erst nach dem Datenbankzugriff geschrieben.
 
 ## Updates
 

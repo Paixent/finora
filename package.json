@@ -1,6 +1,6 @@
 {
   "name": "finora",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Finora – Finance Tracker: lokale, verschlüsselte Finanz-App für Windows und macOS",
   "private": true,
   "type": "module",
