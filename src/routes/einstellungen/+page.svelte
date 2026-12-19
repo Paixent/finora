@@ -1,0 +1,359 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { api, inTauri } from '$lib/api';
+  import { app, errorText, methodName, saveConfig } from '$lib/app.svelte';
+  import { formatDate, localeNames, t } from '$lib/i18n/index.svelte';
+  import { themes } from '$lib/theme';
+  import type { Appearance, Config, SecurityInfo } from '$lib/types';
+  import InfoTip from '$lib/components/InfoTip.svelte';
+
+  const REPO = 'https://github.com/Paixent/finora';
+  const LICENSE = 'https://www.gnu.org/licenses/agpl-3.0.html';
+
+  let security = $state<SecurityInfo | null>(null);
+  let saved = $state(false);
+  let error = $state<string | null>(null);
+  let savedTimer: ReturnType<typeof setTimeout>;
+
+  const config = $derived(app.status?.config);
+  const u = $derived(app.update);
+
+  onMount(async () => {
+    security = await api.securityInfo().catch(() => null);
+  });
+
+  async function change(patch: Partial<Config>) {
+    if (!config) return;
+    error = null;
+    try {
+      await saveConfig({ ...config, ...patch });
+      saved = true;
+      clearTimeout(savedTimer);
+      savedTimer = setTimeout(() => (saved = false), 1800);
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
+  async function open(url: string, e: MouseEvent) {
+    e.preventDefault();
+    if (inTauri) {
+      const { openUrl } = await import('@tauri-apps/plugin-opener');
+      await openUrl(url);
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+  }
+
+  const updateText = $derived.by(() => {
+    if (!u) return '';
+    switch (u.stage) {
+      case 'checking':
+        return t('update.checking');
+      case 'upToDate':
+        return t('update.upToDate', { version: u.current });
+      case 'available':
+        return t('update.available', { version: u.version });
+      case 'downloading':
+        return t('update.downloadingUnknown', { version: u.version });
+      case 'installing':
+        return t('update.installing', { version: u.version });
+      case 'disabled':
+        return t('update.disabled');
+      case 'error':
+        return t('update.error');
+      default:
+        return '';
+    }
+  });
+
+  const cipherVersion = $derived(security?.cipher.split(' ')[0] ?? '');
+</script>
+
+<header class="head">
+  <h1>{t('settings.title')}</h1>
+  <span class="saved" class:show={saved} aria-live="polite">{saved ? t('settings.saved') : ''}</span>
+</header>
+
+{#if error}<p class="notice error" role="alert">{error}</p>{/if}
+
+{#if config}
+  <section>
+    <h2>{t('settings.section.general')}</h2>
+    <div class="row">
+      <div class="label">
+        <label for="language">{t('settings.language')}</label>
+        <InfoTip topic={t('settings.language')} text={t('settings.language.info')} />
+      </div>
+      <select id="language" value={config.language ?? ''} onchange={(e) => change({ language: e.currentTarget.value || null })}>
+        <option value="">{t('settings.language.system')}</option>
+        {#each Object.entries(localeNames) as [code, name]}<option value={code}>{name}</option>{/each}
+      </select>
+    </div>
+    <div class="row">
+      <div class="label">
+        <span id="appearance-label">{t('settings.appearance')}</span>
+        <InfoTip topic={t('settings.appearance')} text={t('settings.appearance.info')} />
+      </div>
+      <div class="segmented" role="radiogroup" aria-labelledby="appearance-label">
+        {#each ['system', 'light', 'dark'] as const as option}
+          <button
+            role="radio"
+            aria-checked={config.appearance === option}
+            class:active={config.appearance === option}
+            onclick={() => change({ appearance: option as Appearance })}>{t(`settings.appearance.${option}`)}</button
+          >
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <div class="label">
+        <span id="theme-label">{t('settings.theme')}</span>
+        <InfoTip topic={t('settings.theme')} text={t('settings.theme.info')} />
+      </div>
+      <div class="themes" role="radiogroup" aria-labelledby="theme-label">
+        {#each themes as theme}
+          <button
+            role="radio"
+            aria-checked={config.theme === theme}
+            class="theme {theme}"
+            class:active={config.theme === theme}
+            onclick={() => change({ theme })}
+          >
+            <span class="swatch" aria-hidden="true"></span>
+            {t(`settings.theme.${theme}`)}
+          </button>
+        {/each}
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>{t('settings.section.updates')}</h2>
+    <div class="row">
+      <div class="label">
+        <label for="auto-update">{t('settings.autoUpdate')}</label>
+        <InfoTip topic={t('settings.autoUpdate')} text={t('settings.autoUpdate.info')} />
+      </div>
+      <input
+        id="auto-update"
+        class="switch"
+        type="checkbox"
+        checked={config.autoUpdate}
+        onchange={(e) => change({ autoUpdate: e.currentTarget.checked })}
+      />
+    </div>
+    <div class="row">
+      <span class="muted status">{updateText}</span>
+      <button
+        class="btn"
+        disabled={u?.stage === 'checking' || u?.stage === 'downloading' || u?.stage === 'installing'}
+        onclick={() => api.checkForUpdates()}>{t('settings.checkNow')}</button
+      >
+    </div>
+  </section>
+
+  <section>
+    <h2>{t('settings.section.security')}</h2>
+    <div class="row">
+      <div class="label">
+        <label for="auto-lock">{t('settings.autoLock')}</label>
+        <InfoTip topic={t('settings.autoLock')} text={t('settings.autoLock.info', { method: methodName() })} />
+      </div>
+      <select id="auto-lock" value={String(config.autoLockMinutes)} onchange={(e) => change({ autoLockMinutes: Number(e.currentTarget.value) })}>
+        <option value="0">{t('settings.autoLock.never')}</option>
+        {#each [5, 10, 15, 30, 60] as n}<option value={String(n)}>{t('settings.autoLock.minutes', { n })}</option>{/each}
+      </select>
+    </div>
+    <div class="row">
+      <div class="label"><span>{t('settings.security.auth')}</span></div>
+      <span class="value">{methodName()}</span>
+    </div>
+    {#if security}
+      <div class="row">
+        <div class="label">
+          <span>{t('settings.security.cipher')}</span>
+          <InfoTip topic={t('settings.security.cipher')} text={t('settings.security.cipher.info')} />
+        </div>
+        <span class="value">{t('settings.security.cipher.value', { version: cipherVersion })}</span>
+      </div>
+      <div class="row">
+        <div class="label">
+          <span>{t('settings.security.keystore')}</span>
+          <InfoTip topic={t('settings.security.keystore')} text={t('settings.security.keystore.info')} />
+        </div>
+        <span class="value">{t(`settings.security.keystore.${security.keystore}`)}</span>
+      </div>
+      {#if security.createdAt}
+        <div class="row">
+          <div class="label"><span>{t('settings.security.created')}</span></div>
+          <span class="value">{formatDate(security.createdAt)}</span>
+        </div>
+      {/if}
+    {/if}
+  </section>
+
+  <section>
+    <h2>{t('settings.section.about')}</h2>
+    <div class="row">
+      <div class="label"><span>{t('settings.about.version')}</span></div>
+      <span class="value">{app.status?.version}</span>
+    </div>
+    <div class="row">
+      <div class="label">
+        <span>{t('settings.about.dataDir')}</span>
+        <InfoTip topic={t('settings.about.dataDir')} text={t('settings.about.dataDir.info')} />
+      </div>
+      <span class="value path">{app.status?.dataDir}</span>
+    </div>
+    <div class="row">
+      <div class="label"><span>{t('settings.about.license')}</span></div>
+      <a class="value" href={LICENSE} onclick={(e) => open(LICENSE, e)}>GNU AGPL-3.0</a>
+    </div>
+    <div class="row">
+      <div class="label"><span>{t('settings.about.source')}</span></div>
+      <a class="value" href={REPO} onclick={(e) => open(REPO, e)}>github.com/Paixent/finora</a>
+    </div>
+  </section>
+{/if}
+
+<style>
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .saved {
+    font-size: var(--text-s);
+    color: var(--ok);
+    opacity: 0;
+    transition: opacity 200ms var(--ease);
+  }
+
+  .saved.show {
+    opacity: 1;
+  }
+
+  section {
+    margin-bottom: 36px;
+  }
+
+  h2 {
+    margin-bottom: 6px;
+    font-size: var(--text-m);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 56px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 540;
+  }
+
+  .value {
+    color: var(--ink-2);
+    text-align: right;
+  }
+
+  a.value {
+    color: var(--accent);
+  }
+
+  .path {
+    max-width: 60%;
+    font-size: var(--text-s);
+    word-break: break-all;
+  }
+
+  .status {
+    font-size: var(--text-s);
+  }
+
+  select {
+    min-width: 200px;
+  }
+
+  .segmented {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--radius-s);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+
+  .segmented button {
+    height: 30px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--text-s);
+    cursor: pointer;
+  }
+
+  .segmented button.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+    font-weight: 600;
+  }
+
+  .themes {
+    display: flex;
+    gap: 8px;
+  }
+
+  .theme {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px 0 8px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-s);
+    cursor: pointer;
+  }
+
+  .theme.active {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .swatch {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+  }
+
+  .finora-rot .swatch {
+    background: linear-gradient(135deg, #d0021b 50%, #ffffff 50%);
+    border: 1px solid #d0021b;
+  }
+
+  .schwarz-weiss .swatch {
+    background: linear-gradient(135deg, #000000 50%, #ffffff 50%);
+    border: 1px solid #000000;
+  }
+
+  .notice {
+    margin-bottom: 16px;
+  }
+</style>

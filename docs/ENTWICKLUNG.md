@@ -1,0 +1,74 @@
+# Entwicklung
+
+## Voraussetzungen
+
+- [Node.js](https://nodejs.org) 22 oder neuer
+- [Rust](https://rustup.rs) (stable, mindestens 1.92)
+- Systempakete laut [Tauri-Voraussetzungen](https://v2.tauri.app/start/prerequisites/)
+  - Windows: Microsoft C++ Build Tools, WebView2 (in Windows 10/11 enthalten), Perl (z. B. Strawberry Perl, für die mitgebaute OpenSSL von SQLCipher)
+  - macOS: Xcode Command Line Tools
+  - Linux (nur zum Entwickeln): `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev`
+
+## Starten
+
+```bash
+npm install
+npm run tauri dev
+```
+
+Beim ersten Mal baut Cargo SQLCipher und OpenSSL mit; das dauert einige Minuten.
+
+### Nur die Oberfläche im Browser
+
+```bash
+npm run dev
+```
+
+Ohne Tauri springt eine Attrappe des Rust-Kerns ein (`src/lib/mock.ts`). Über URL-Parameter lassen sich Zustände ansehen, z. B.
+
+- `http://localhost:1420/?state=needs_setup&platform=windows`
+- `http://localhost:1420/?state=locked&platform=macos&mode=dark`
+- `http://localhost:1420/logbuch?state=unlocked&lang=en`
+- `&auth=off` (Systemanmeldung nicht verfügbar), `&update=available` (Update simulieren), `&theme=schwarz-weiss`
+
+## Prüfen und testen
+
+```bash
+npm run check          # Svelte- und TypeScript-Typen
+npm test               # Sprachdateien, Versionsnummern, Updater-Konfiguration
+cd src-tauri
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test             # Verschlüsselung, Schlüssel, Logbuch, Tresor-Ablauf
+```
+
+Die GitHub Action **CI** führt das bei jedem Push aus und baut auf `main` zusätzlich Test-Installer für Windows und macOS (unter *Actions* → Lauf → *Artifacts*, ohne Update-Signatur).
+
+## Aufbau
+
+```
+finora/
+├─ src/                    Oberfläche (SvelteKit als Single-Page-App)
+│  ├─ routes/              Seiten: Übersicht, logbuch/, einstellungen/
+│  ├─ lib/components/      Einrichtung, Sperre, Seitenleiste, Update-Leiste, ⓘ-Erklärung
+│  ├─ lib/i18n/locales/    Sprachdateien (en.json ist die Basis)
+│  ├─ lib/api.ts           Aufrufe an den Rust-Kern
+│  └─ app.css              Themes und Grundstil
+├─ src-tauri/              Rust-Kern (siehe docs/ARCHITEKTUR.md)
+│  ├─ tauri.conf.json      App-, Installer- und Updater-Konfiguration
+│  └─ capabilities/        Rechte der Oberfläche
+├─ scripts/                Versionsnummer setzen, Tests
+├─ design/                 Quelldatei des App-Icons
+└─ .github/workflows/      CI und Release
+```
+
+## Eine neue Sprache hinzufügen
+
+1. `src/lib/i18n/locales/en.json` kopieren, z. B. nach `fr.json`.
+2. Alle Werte übersetzen, die Platzhalter in `{geschweiften Klammern}` unverändert lassen.
+3. In `src/lib/i18n/index.svelte.ts` importieren und in `locales` eintragen.
+4. `npm test` prüft, ob nichts fehlt.
+
+## App-Icon ändern
+
+`design/finora-icon.svg` bearbeiten, als 1024×1024-PNG exportieren und `npx tauri icon design/finora-icon-1024.png -o src-tauri/icons` ausführen.

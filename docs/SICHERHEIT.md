@@ -1,0 +1,58 @@
+# Sicherheit
+
+Finora verwaltet sensible Daten. Diese Seite beschreibt ehrlich, was Finora schützt und was nicht.
+
+## Wo die Daten liegen
+
+Alles liegt lokal im Datenordner von Finora:
+
+| System | Ordner |
+|---|---|
+| Windows | `%LOCALAPPDATA%\io.github.paixent.finora\` |
+| macOS | `~/Library/Application Support/io.github.paixent.finora/` |
+
+| Datei | Inhalt | Verschlüsselt |
+|---|---|---|
+| `finora.db` (+ `-wal`, `-shm`) | alle Finanzdaten und das Logbuch | ja, komplett (SQLCipher, AES-256) |
+| `config.json` | Sprache, Aussehen, Update- und Sperr-Einstellungen | nein, enthält keine persönlichen Daten |
+| `pending-log.jsonl` | Logbuch-Einträge aus der Zeit vor dem Entsperren (z. B. „Update installiert“) | nein, enthält keine persönlichen Daten; wird beim Entsperren übernommen und gelöscht |
+
+## Der Schlüssel
+
+- Beim Einrichten erzeugt Finora einen zufälligen 256-Bit-Schlüssel.
+- Er liegt im Schlüsselspeicher des Betriebssystems:
+  - **Windows:** Anmeldeinformationsverwaltung (Eintrag `io.github.paixent.finora/database-key`), intern per DPAPI an dein Windows-Konto gebunden.
+  - **macOS:** Schlüsselbund (Dienst `io.github.paixent.finora`, Konto `database-key`).
+- Zusätzlich bekommst du ihn einmalig als **Wiederherstellungsschlüssel** (11 Fünfergruppen mit Prüfsumme). Damit öffnest du die Datenbank, wenn der Schlüssel im System verloren geht.
+- Beim Sperren schließt Finora die Datenbank; der Schlüssel wird im Arbeitsspeicher überschrieben.
+
+## Entsperren
+
+- **Windows Hello** (Gesicht, Fingerabdruck oder PIN) bzw. **Touch ID / Mac-Passwort**.
+- Ist die Systemanmeldung nicht eingerichtet, kann man beim Einrichten bewusst ohne sie fortfahren. Dann schützt nur das Benutzerkonto des Betriebssystems den Schlüssel.
+- Jeder Versuch, auch fehlgeschlagene, steht im Logbuch.
+
+### Was das schützt
+
+- Jemand kopiert die Datei `finora.db` (z. B. vom Laptop, aus einem Backup oder einer Cloud): ohne Schlüssel unlesbar.
+- Jemand sitzt kurz an deinem entsperrten Computer: Finora ist gesperrt oder sperrt sich nach der eingestellten Zeit; zum Öffnen braucht es Windows Hello bzw. Touch ID.
+- Ein manipuliertes Update: Finora installiert nur Update-Pakete, die mit dem privaten Schlüssel des Projekts signiert sind.
+
+### Was das nicht schützt
+
+- **Schadsoftware, die unter deinem Benutzerkonto läuft.** Sie könnte den Schlüssel aus dem Schlüsselspeicher lesen. Windows Hello und Touch ID sind in Phase 1 eine Bestätigung vor dem Öffnen, keine kryptografische Bindung. Geplant ist, unter Windows den Schlüssel zusätzlich an ein Windows-Hello-Schlüsselpaar zu binden.
+- Wer deinen Wiederherstellungsschlüssel **und** die Datenbankdatei hat, kann die Daten lesen.
+
+## Hinweise zu macOS
+
+Finora ist nur „ad hoc“ signiert (kein Apple-Entwicklerkonto). Nach einem Update fragt macOS deshalb eventuell einmal nach dem Mac-Passwort, bevor die neue Version den Schlüsselbund-Eintrag lesen darf. Dann **Immer erlauben** wählen.
+
+## Updates
+
+- Quelle: `https://github.com/Paixent/finora/releases/latest/download/latest.json`
+- Jedes Paket ist mit Minisign signiert; der öffentliche Schlüssel ist in die App eingebaut (`src-tauri/tauri.conf.json`).
+- Der private Schlüssel liegt nur als GitHub-Secret vor und ist nicht im Repository.
+
+## Sicherheitsprobleme melden
+
+Bitte nicht öffentlich als Issue, sondern über die Funktion „Report a vulnerability“ im Reiter *Security* des Repositorys.

@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Rechte für das Hauptfenster: Grundfunktionen, Speichern-Dialog und Links im Browser öffnen",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:allow-save",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/Paixent/*" }, { "url": "https://www.gnu.org/licenses/*" }]
+    }
+  ]
+}

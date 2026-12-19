@@ -1,0 +1,106 @@
+# Prüft jeden Stand: Typen, Tests, Lint. Auf main entstehen zusätzlich
+# Test-Installer für Windows und macOS (unter „Actions“ → Lauf → „Artifacts“).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    name: Prüfen (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Systempakete für Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - name: Abhängigkeiten
+        run: npm ci
+
+      - name: Oberfläche – Typprüfung
+        run: npm run check
+
+      - name: Oberfläche – Tests
+        run: npm test
+
+      - name: Oberfläche – Build
+        run: npm run build
+
+      - name: Rust – Formatierung
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: Rust – Lint
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Rust – Tests
+        working-directory: src-tauri
+        run: cargo test
+
+  installer:
+    name: Test-Installer (${{ matrix.name }})
+    needs: pruefen
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: --config src-tauri/tauri.ci.conf.json
+          - name: macOS
+            os: macos-latest
+            args: --target universal-apple-darwin --config src-tauri/tauri.ci.conf.json
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Abhängigkeiten
+        run: npm ci
+
+      - name: Installer bauen
+        uses: tauri-apps/tauri-action@v1
+        with:
+          args: ${{ matrix.args }}
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: Finora-[platform]-[arch]-[bundle]

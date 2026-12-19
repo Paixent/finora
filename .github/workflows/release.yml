@@ -1,0 +1,121 @@
+# Veröffentlicht eine neue Version: baut die Installer für Windows und macOS,
+# signiert die Update-Pakete und legt alles samt latest.json in ein GitHub Release.
+# Die installierten Apps finden das Update beim nächsten Start automatisch.
+#
+# Auslöser: ein Tag wie v0.2.0 (siehe docs/RELEASES.md) oder manuell unter „Actions“.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  vorbereiten:
+    name: Vorbereiten
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version prüfen
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$TAG" ]; then
+            echo "::error::Der Tag $GITHUB_REF_NAME passt nicht zur Version $VERSION in package.json."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Signaturschlüssel vorhanden?
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Das Repository-Secret TAURI_SIGNING_PRIVATE_KEY fehlt. Anleitung: docs/RELEASES.md"
+            exit 1
+          fi
+
+      - name: Release-Entwurf anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG existiert bereits."
+          else
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" \
+              --title "Finora $VERSION" --notes-file .github/release-notes.md
+          fi
+
+  bauen:
+    name: Bauen (${{ matrix.name }})
+    needs: vorbereiten
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: ''
+          - name: macOS
+            os: macos-latest
+            args: --target universal-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Abhängigkeiten
+        run: npm ci
+
+      - name: Bauen, signieren und hochladen
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          # Der Schlüssel hat kein Passwort.
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          tagName: ${{ needs.vorbereiten.outputs.tag }}
+          releaseName: Finora ${{ needs.vorbereiten.outputs.version }}
+          releaseDraft: true
+          updaterJsonPreferNsis: true
+          retryAttempts: 1
+          args: ${{ matrix.args }}
+
+  veroeffentlichen:
+    name: Veröffentlichen
+    needs: [vorbereiten, bauen]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Release freigeben
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.vorbereiten.outputs.tag }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
