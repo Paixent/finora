@@ -1,5 +1,6 @@
 //! Befehle, die die Oberfläche aufrufen kann (`invoke(...)`).
 
+pub mod ai;
 pub mod ledger;
 
 use std::fs;

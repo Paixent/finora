@@ -253,6 +253,8 @@
           <label for="tx-category">{t('tx.field.category')}</label>
           {#if tx?.categorySource === 'rule'}
             <InfoTip topic={t('tx.field.category')} text={t('tx.categoryByRule')} />
+          {:else if tx?.categorySource === 'ai'}
+            <InfoTip topic={t('tx.field.category')} text={t('tx.categoryByAi')} />
           {/if}
         </span>
         <CategorySelect id="tx-category" bind:value={categoryId} />

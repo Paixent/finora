@@ -8,6 +8,7 @@
 <p align="center">
   <a href="https://github.com/Paixent/finora/releases/latest">Download</a> ·
   <a href="docs/IMPORT.md">Import</a> ·
+  <a href="docs/KI.md">KI</a> ·
   <a href="docs/SICHERHEIT.md">Sicherheit</a> ·
   <a href="docs/ARCHITEKTUR.md">Architektur</a> ·
   <a href="docs/ENTWICKLUNG.md">Entwicklung</a>
@@ -17,7 +18,7 @@
 
 Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Ausgaben automatisch von der Bank holen, Kategorien zuordnen und daraus Budgets, Prognosen, Warnungen, Rücklagen und Altersvorsorge berechnen. Alle Daten bleiben auf deinem Computer, in einer verschlüsselten Datenbank.
 
-> **Stand: Phase 2 (Daten importieren).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen automatisch Kategorien zuordnen und den Monat auf der Übersicht sehen. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
+> **Stand: Phase 3 (Kategorien per KI).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen per Regel oder auf Wunsch per KI Kategorien zuordnen und den Monat auf der Übersicht sehen. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
 
 ## Was Finora heute kann
 
@@ -29,6 +30,7 @@ Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Au
 - **CSV-Import:** Sparkasse (CSV-CAMT und CSV-MT940), Trade Republic (Beta) und jede andere Bank über eine Spaltenzuordnung. Finora erkennt das Konto an der IBAN, überspringt vorgemerkte Umsätze und zeigt vor dem Import, was neu ist. Jeder Import lässt sich rückgängig machen. Details: [docs/IMPORT.md](docs/IMPORT.md).
 - **Duplikaterkennung:** Wer denselben Zeitraum zweimal importiert, bekommt keine doppelten Buchungen. Ähnliche Buchungen (z. B. von Hand erfasst und später importiert) werden zur Prüfung markiert.
 - **Kategorien und Regeln:** 44 Kategorien mit Unterkategorien und 84 Regeln für häufige Geschäfte in Deutschland sind dabei. Eigene Regeln prüfen Empfänger, Verwendungszweck oder IBAN, optional mit Richtung und Betragsspanne. Änderst du die Kategorie einer Buchung, bietet Finora gleich eine Regel an. Umbuchungen zwischen eigenen Konten erkennt Finora selbst.
+- **KI-Zuordnung (optional):** Was keine Regel erkennt, schlägt eine KI vor: Claude (API oder Claude Code), ChatGPT, Gemini, Mistral oder lokal mit Ollama. Vorher zeigt Finora genau, was gesendet wird; IBANs, Nummern, E-Mail-Adressen und Namen von Privatpersonen ersetzt es durch Platzhalter. Du prüfst jeden Vorschlag, und auf Wunsch entstehen daraus neue Regeln. Details: [docs/KI.md](docs/KI.md).
 
 **Sicherheit und Komfort**
 
@@ -38,7 +40,7 @@ Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Au
 - **Entsperren mit Windows Hello oder Touch ID** (auf dem Mac alternativ mit dem Mac-Passwort).
 - **Wiederherstellungsschlüssel:** Falls der Schlüssel im System verloren geht, z. B. nach einer Neuinstallation von Windows.
 - **Automatische Sperre** nach einstellbarer Zeit ohne Eingabe.
-- **Logbuch:** Jede Aktion der App wird protokolliert (auch jeder Import und jede Regeländerung), ist filterbar und als CSV (Excel) oder JSON exportierbar.
+- **Logbuch:** Jede Aktion der App wird protokolliert (auch jeder Import, jede Regeländerung und jede KI-Anfrage), ist filterbar und als CSV (Excel) oder JSON exportierbar.
 - **Deutsch und Englisch**, hell und dunkel, Themes „Finora Rot“ und „Schwarz-Weiß“.
 - **Erklärungen** (ⓘ) zu jeder Einstellung.
 
@@ -59,7 +61,7 @@ Die Warnungen erscheinen, weil Finora nicht mit einem kostenpflichtigen Entwickl
 | 1 ✅ | Grundgerüst: Installer, Auto-Update, Verschlüsselung, Windows Hello / Touch ID, Logbuch |
 | 2 ✅ | Konten und Umsätze: CSV-Import (Sparkasse, Trade Republic, andere Banken), Bargeld, Duplikaterkennung, Kategorien nach Regeln |
 | 2b | Sparkasse per FinTS (sobald die Produktregistrierung bei der Deutschen Kreditwirtschaft bestätigt ist) |
-| 3 | Kategorien optional per KI (Claude, Gemini, ChatGPT, Ollama) mit Anonymisierung |
+| 3 ✅ | Kategorien optional per KI (Claude, Claude Code, ChatGPT, Gemini, Mistral, Ollama) mit Anonymisierung und Vorschau |
 | 4 | Ratenkäufe und BNPL, Abos, Budgets, Warnungen, Prognosen |
 | 5 | Sparziele, Altersvorsorge, Berichte, PDF- und Excel-Export im Theme-Stil |
 | 6 | Themes und Sprachen als Dateien, Plugin-System (Sandbox) und Marketplace |

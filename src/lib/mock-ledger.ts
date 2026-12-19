@@ -103,14 +103,17 @@ function ruleFor(t: Parameters<typeof matches>[1]): Rule | undefined {
 }
 
 function applyRules(): number {
+  // Wie im Rust-Kern: Überweisungen zwischen eigenen Konten sind Umbuchungen.
+  const own = new Set(accounts.map((a) => a.iban).filter(Boolean));
   let changed = 0;
   for (const t of txs) {
-    if (t.categorySource === 'manual') continue;
-    const r = ruleFor(t);
-    const cat = r?.categoryId ?? null;
+    if (t.categorySource === 'manual' || t.categorySource === 'ai') continue;
+    const transfer = !!t.counterpartyIban && own.has(t.counterpartyIban);
+    const r = transfer ? undefined : ruleFor(t);
+    const cat = transfer ? 'b-transfer' : (r?.categoryId ?? null);
     if (cat !== t.categoryId) {
       t.categoryId = cat;
-      t.categorySource = r ? 'rule' : null;
+      t.categorySource = cat ? 'rule' : null;
       t.ruleId = r?.id ?? null;
       changed++;
     }
@@ -221,6 +224,18 @@ if (params.get('demo')) seedDemo();
 // ---------- Abfragen ----------
 
 const alive = () => txs;
+
+/** Für die KI-Attrappe: alle Buchungen und das Zuordnen mit Quelle „KI“. */
+export const ledgerTxs = () => txs;
+export function markAi(ids: string[], categoryId: string): number {
+  let n = 0;
+  for (const t of txs) {
+    if (!ids.includes(t.id) || t.categoryId) continue;
+    Object.assign(t, { categoryId, categorySource: 'ai', ruleId: null, updatedAt: stamp() });
+    n++;
+  }
+  return n;
+}
 
 function withStats(a: (typeof accounts)[number]): Account {
   const own = alive().filter((t) => t.accountId === a.id);

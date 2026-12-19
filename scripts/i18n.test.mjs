@@ -45,3 +45,23 @@ test('Einzahl-Varianten (.one) haben einen Grundtext', () => {
   const orphans = Object.keys(base).filter((k) => k.endsWith('.one') && !(k.slice(0, -4) in base));
   assert.deepEqual(orphans, []);
 });
+
+test('KI: Texte für alle Anbieter, Fehlergründe und Stufen', () => {
+  const rust = new URL('../src-tauri/src/', import.meta.url);
+  const sources = readdirSync(rust, { recursive: true })
+    .filter((f) => f.endsWith('.rs'))
+    .map((f) => readFileSync(new URL(f, rust), 'utf8'));
+  const settings = readFileSync(new URL('ai/settings.rs', rust), 'utf8');
+  const asStr = settings.slice(settings.indexOf('fn as_str'), settings.indexOf('fn default_model'));
+  const providers = [...asStr.matchAll(/Self::\w+ => "([a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(providers.length >= 5, 'Anbieter in settings.rs gefunden');
+  const reasons = new Set(sources.flatMap((s) => [...s.matchAll(/\b(?:ai|Ai)\(\s*"([a-z_]+)"/g)].map((m) => m[1])));
+  assert.ok(reasons.size >= 10, 'Fehlergründe im Rust-Kern gefunden');
+  const keys = [
+    ...providers.flatMap((p) => [`ai.provider.${p}`, `ai.providerShort.${p}`, `settings.ai.about.${p}`, `settings.ai.model.info.${p}`]),
+    ...[...reasons].map((r) => `errors.ai.${r}`),
+    ...['high', 'medium', 'low'].map((c) => `ai.conf.${c}`),
+    ...['counterparty', 'purpose'].map((f) => `ai.review.rule.${f}`)
+  ];
+  assert.deepEqual(keys.filter((k) => !(k in base)), []);
+});

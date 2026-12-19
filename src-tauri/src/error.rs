@@ -45,6 +45,10 @@ pub enum FinoraError {
     /// Datei lässt sich nicht importieren; der Text ist ein Grund-Schlüssel (z. B. `no_rows`).
     #[error("Import: {0}")]
     ImportFormat(&'static str),
+    /// Fehler bei einer KI-Anfrage; der erste Text ist ein Grund-Schlüssel (z. B. `auth`),
+    /// der zweite die technische Meldung des Anbieters.
+    #[error("KI ({0}): {1}")]
+    Ai(&'static str, String),
     #[error("{0}")]
     Other(String),
 }
@@ -70,6 +74,7 @@ impl FinoraError {
             Self::Invalid(_) => "invalid",
             Self::NotFound => "not_found",
             Self::ImportFormat(_) => "import_format",
+            Self::Ai(..) => "ai",
             Self::Other(_) => "other",
         }
     }
@@ -83,7 +88,7 @@ impl Serialize for FinoraError {
         s.serialize_field("message", &self.to_string())?;
         // Feld bzw. Grund, den die Oberfläche übersetzt.
         let detail = match self {
-            Self::Invalid(d) | Self::ImportFormat(d) => Some(*d),
+            Self::Invalid(d) | Self::ImportFormat(d) | Self::Ai(d, _) => Some(*d),
             _ => None,
         };
         s.serialize_field("detail", &detail)?;

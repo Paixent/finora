@@ -18,6 +18,8 @@
   import CategorySelect from '$lib/components/ledger/CategorySelect.svelte';
   import Money from '$lib/components/ledger/Money.svelte';
   import TransactionDialog from '$lib/components/ledger/TransactionDialog.svelte';
+  import AiDialog from '$lib/components/ai/AiDialog.svelte';
+  import { aiReady } from '$lib/ai.svelte';
 
   const PAGE = 200;
   type Period = 'month' | 'last_month' | 'year' | 'all' | 'custom';
@@ -49,6 +51,7 @@
   let bulkCategory = $state('');
 
   let dialogOpen = $state(false);
+  let aiOpen = $state(false);
   let current = $state<Transaction | null>(null);
 
   const range = $derived.by(() => {
@@ -161,6 +164,9 @@
     <p class="muted">{t('tx.count', { count: total })}</p>
   </div>
   <div class="actions">
+    {#if aiReady() && ledger.accounts.length}
+      <button class="btn" onclick={() => (aiOpen = true)}><Icon name="wand" size={16} />{t('ai.action')}</button>
+    {/if}
     <a class="btn" href="/import"><Icon name="upload" size={16} />{t('tx.import')}</a>
     <button class="btn primary" onclick={() => openTx(null)} disabled={!ledger.accounts.length}>
       <Icon name="plus" size={16} />{t('tx.add')}
@@ -281,7 +287,7 @@
                 </span>
               </span>
             </button>
-            <span class="cat"><CategoryPill id={tx.categoryId} /></span>
+            <span class="cat"><CategoryPill id={tx.categoryId} ai={tx.categorySource === 'ai'} /></span>
             <span class="amount"><Money cents={tx.amount} currency={tx.currency} /></span>
           </div>
         {/each}
@@ -297,6 +303,7 @@
 {/if}
 
 <TransactionDialog bind:open={dialogOpen} tx={current} defaultAccountId={accountId || null} onchanged={() => load()} />
+<AiDialog bind:open={aiOpen} onapplied={() => load()} />
 
 <style>
   .head {

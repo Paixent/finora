@@ -8,6 +8,8 @@
   import CategoryPill from '$lib/components/ledger/CategoryPill.svelte';
   import Money from '$lib/components/ledger/Money.svelte';
   import TransactionDialog from '$lib/components/ledger/TransactionDialog.svelte';
+  import AiDialog from '$lib/components/ai/AiDialog.svelte';
+  import { aiReady } from '$lib/ai.svelte';
 
   const hour = new Date().getHours();
   const greeting = hour < 11 ? 'overview.greeting.morning' : hour < 18 ? 'overview.greeting.day' : 'overview.greeting.evening';
@@ -23,6 +25,7 @@
   let data = $state<Overview | null>(null);
   let error = $state<string | null>(null);
   let dialogOpen = $state(false);
+  let aiOpen = $state(false);
   let current = $state<Transaction | null>(null);
 
   const month = $derived(currentMonth(offset));
@@ -114,11 +117,16 @@
   </div>
 
   {#if data && data.uncategorized > 0}
-    <a class="uncat" href="/umsaetze?kategorie=none&zeitraum=all">
+    <div class="uncat">
       <Icon name="tag" size={16} />
       <span>{t('overview.uncategorized', { count: data.uncategorized })}</span>
-      <span class="go">{t('overview.uncategorized.action')} <Icon name="arrow" size={14} /></span>
-    </a>
+      <span class="right">
+        {#if aiReady()}
+          <button class="ai" onclick={() => (aiOpen = true)}><Icon name="wand" size={14} />{t('ai.action')}</button>
+        {/if}
+        <a class="go" href="/umsaetze?kategorie=none&zeitraum=all">{t('overview.uncategorized.action')} <Icon name="arrow" size={14} /></a>
+      </span>
+    </div>
   {/if}
 
   <div class="columns">
@@ -208,6 +216,7 @@
 {/snippet}
 
 <TransactionDialog bind:open={dialogOpen} tx={current} onchanged={load} />
+<AiDialog bind:open={aiOpen} onapplied={load} />
 
 <style>
   h1 {
@@ -398,12 +407,36 @@
     text-decoration: none;
   }
 
-  .uncat .go {
+  .uncat .right {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+  }
+
+  .uncat .go,
+  .uncat .ai {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-left: auto;
+    color: inherit;
     font-weight: 600;
+    text-decoration: none;
+  }
+
+  .uncat .ai {
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-s);
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .uncat .ai:hover {
+    background: rgb(255 255 255 / 35%);
   }
 
   .columns {

@@ -7,6 +7,7 @@ use std::sync::{Mutex, MutexGuard};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
+use crate::ai::suggest::Pending as PendingAi;
 use crate::config::Config;
 use crate::error::{FinoraError, Result};
 use crate::import::PendingImport;
@@ -41,6 +42,8 @@ pub struct AppState {
     pub updating: AtomicBool,
     /// Import-Vorschau, die auf Bestätigung wartet (wird beim Sperren verworfen).
     pub pending_import: Mutex<Option<PendingImport>>,
+    /// KI-Anfrage, deren Vorschau gezeigt wurde und die auf „Senden“ wartet.
+    pub pending_ai: Mutex<Option<PendingAi>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -57,6 +60,7 @@ impl AppState {
             db: Mutex::new(None),
             updating: AtomicBool::new(false),
             pending_import: Mutex::new(None),
+            pending_ai: Mutex::new(None),
             paths,
         }
     }
@@ -110,6 +114,7 @@ impl AppState {
     /// Schließt die Datenbank (Sperren). Gibt zurück, ob sie offen war.
     pub fn close_db(&self) -> bool {
         lock(&self.pending_import).take();
+        lock(&self.pending_ai).take();
         lock(&self.db).take().is_some()
     }
 
@@ -128,6 +133,23 @@ impl AppState {
 
     pub fn clear_pending_import(&self) {
         lock(&self.pending_import).take();
+    }
+
+    /// Merkt sich eine KI-Vorschau (ersetzt eine ältere).
+    pub fn set_pending_ai(&self, pending: PendingAi) {
+        *lock(&self.pending_ai) = Some(pending);
+    }
+
+    /// Holt die KI-Vorschau mit dieser ID, falls sie noch aktuell ist.
+    pub fn pending_ai(&self, id: &str) -> Option<PendingAi> {
+        lock(&self.pending_ai)
+            .as_ref()
+            .filter(|p| p.id == id)
+            .cloned()
+    }
+
+    pub fn clear_pending_ai(&self) {
+        lock(&self.pending_ai).take();
     }
 
     /// Schreibt einen Logbuch-Eintrag. Ist die Datenbank gesperrt, landet er in
