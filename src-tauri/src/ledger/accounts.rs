@@ -286,6 +286,7 @@ pub fn delete(conn: &Connection, id: &str) -> Result<usize> {
         params![id, ts],
     )?;
     super::contracts::unlink_account(&tx, id)?;
+    super::goals::unlink_account(&tx, id)?;
     tx.commit()?;
     Ok(removed)
 }

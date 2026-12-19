@@ -136,3 +136,66 @@ test('Planung: Texte für Hinweise, Stufen, Budget-Ampel, Fehler und Logbuch-Ein
   ];
   assert.deepEqual(keys.filter((k) => !(k in base)), []);
 });
+
+test('Sparen & Vermögen: Texte für Arten, Stände, Fehler und Logbuch-Einträge', () => {
+  const rust = new URL('../src-tauri/src/', import.meta.url);
+  const read = (f) => readFileSync(new URL(f, rust), 'utf8');
+  const variants = (file, name) => {
+    const text = read(file);
+    const start = text.indexOf(`pub enum ${name}`);
+    const body = text.slice(text.indexOf('{', start) + 1, text.indexOf('}', start));
+    return [...body.matchAll(/^\s*([A-Z]\w*),?$/gm)].map((m) => m[1].replace(/(?<!^)([A-Z])/g, '_$1').toLowerCase());
+  };
+  const kinds = variants('ledger/goals.rs', 'GoalKind');
+  const status = variants('ledger/goals.rs', 'GoalStatus');
+  assert.equal(kinds.length, 3, 'Arten in goals.rs gefunden');
+  assert.equal(status.length, 5, 'Stände in goals.rs gefunden');
+  const fields = new Set(
+    ['ledger/goals.rs', 'ledger/networth.rs', 'ledger/retirement.rs'].flatMap((f) =>
+      [...read(f).matchAll(/Invalid\("([a-z_]+)"\)/g)].map((m) => m[1])
+    )
+  );
+  assert.ok(fields.size >= 8, 'Fehlerfelder gefunden');
+  const actions = [...read('commands/wealth.rs').matchAll(/"((?:goal|retirement)\.[a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(actions.length >= 6, 'Logbuch-Aktionen in wealth.rs gefunden');
+  const keys = [
+    ...kinds.flatMap((k) => [`goals.kind.${k}`, `goals.kind.${k}.hint`, `goals.placeholder.${k}`]),
+    ...status.map((s) => `goals.status.${s}`),
+    ...[...fields].map((f) => `errors.invalid.${f}`),
+    ...actions.map((a) => `log.${a}`),
+    'log.goal.withdrawal',
+    'logbook.category.wealth'
+  ];
+  assert.deepEqual(keys.filter((k) => !(k in base)), []);
+});
+
+test('Berichte und Export: Texte für Vorlagen, Fehler und Logbuch-Einträge', () => {
+  const rust = new URL('../src-tauri/src/', import.meta.url);
+  const read = (f) => readFileSync(new URL(f, rust), 'utf8');
+  // Nur der Code vor den Tests (die prüfen auch absichtlich fehlende Texte)
+  const exportFiles = ['export/mod.rs', 'export/pdf.rs', 'export/xlsx.rs']
+    .map((f) => read(f).split('#[cfg(test)]')[0])
+    .join('\n');
+  // f.tr("…"), f.tr_with("…", …) und tr(if … { "a" } else { "b" }, …)
+  const labels = new Set([
+    ...[...exportFiles.matchAll(/\btr(?:_with)?\(\s*"([a-z_.]+)"/g)].map((m) => m[1]),
+    ...[...exportFiles.matchAll(/\btr(?:_with)?\(\s*if [^{]+\{\s*"([a-z_.]+)"\s*\}\s*else\s*\{\s*"([a-z_.]+)"\s*\}/g)].flatMap(
+      (m) => [m[1], m[2]]
+    )
+  ]);
+  assert.ok(labels.size >= 40, 'Texte in export/*.rs gefunden');
+  const fields = new Set(
+    ['ledger/reports.rs', 'export/mod.rs', 'commands/reports.rs'].flatMap((f) =>
+      [...read(f).matchAll(/Invalid\("([a-z_]+)"\)/g)].map((m) => m[1])
+    )
+  );
+  const actions = [...read('commands/reports.rs').matchAll(/"(report\.[a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(actions.length >= 1, 'Logbuch-Aktionen in reports.rs gefunden');
+  const keys = [
+    ...[...labels].map((l) => `export.${l}`),
+    ...[...fields].map((f) => `errors.invalid.${f}`),
+    ...actions.map((a) => `log.${a}`),
+    'logbook.category.reports'
+  ];
+  assert.deepEqual(keys.filter((k) => !(k in base)), []);
+});

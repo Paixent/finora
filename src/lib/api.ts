@@ -24,7 +24,13 @@ import type {
   Config,
   Contract,
   ContractInput,
+  EntryInput,
+  ExportContext,
+  ExportFormat,
   Forecast,
+  Goal,
+  GoalInput,
+  Goals,
   ImportPreview,
   ImportRecord,
   ImportResult,
@@ -32,10 +38,15 @@ import type {
   LogFilter,
   LogPage,
   Mapping,
+  NetWorth,
   Overview,
+  PeriodKind,
   Plan,
   PlanInput,
   RecurringSuggestion,
+  Report,
+  Retirement,
+  RetirementInput,
   Rule,
   RuleInput,
   RuleTest,
@@ -147,7 +158,22 @@ export const api = {
   forecast: (months: number, scenarios: Scenario[] = []) => call<Forecast>('forecast', { months, scenarios }),
   alerts: () => call<Alert[]>('alerts_list'),
   dismissAlert: (key: string) => call<void>('alert_dismiss', { key }),
-  resetAlerts: () => call<number>('alerts_reset')
+  resetAlerts: () => call<number>('alerts_reset'),
+  goals: () => call<Goals>('goals_list'),
+  saveGoal: (input: GoalInput) => call<Goal>('goal_save', { input }),
+  deleteGoal: (id: string) => call<void>('goal_delete', { id }),
+  saveGoalEntry: (input: EntryInput) => call<Goal>('goal_entry_save', { input }),
+  deleteGoalEntry: (id: string) => call<Goal>('goal_entry_delete', { id }),
+  netWorth: () => call<NetWorth>('net_worth'),
+  retirement: () => call<Retirement>('retirement_get'),
+  saveRetirement: (input: RetirementInput) => call<Retirement>('retirement_save', { input }),
+
+  // Berichte und Export
+  report: (kind: PeriodKind, key: string) => call<Report>('report_get', { kind, key }),
+  exportReport: (kind: PeriodKind, key: string, format: ExportFormat, path: string, context: ExportContext) =>
+    call<string>('report_export', { kind, key, format, path, context }),
+  exportOpen: (path: string) => call<void>('export_open', { path }),
+  exportReveal: (path: string) => call<void>('export_reveal', { path })
 };
 
 /** Fortschritt einer KI-Anfrage in mehreren Teilen. */

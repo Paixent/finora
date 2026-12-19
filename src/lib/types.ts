@@ -636,3 +636,218 @@ export interface Alert {
   other: number | null;
   ids: string[];
 }
+
+// ---------- Sparziele, Vermögen, Altersvorsorge ----------
+
+export type GoalKind = 'goal' | 'reserve' | 'emergency';
+export type GoalStatus = 'done' | 'reached' | 'on_track' | 'behind' | 'open';
+
+export interface GoalEntry {
+  id: string;
+  goalId: string;
+  date: string;
+  /** Cent, positiv = Einzahlung, negativ = Auszahlung */
+  amount: number;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  kind: GoalKind;
+  targetAmount: number | null;
+  targetDate: string | null;
+  /** Geplante Sparrate pro Monat */
+  monthly: number | null;
+  accountId: string | null;
+  note: string | null;
+  doneAt: string | null;
+  createdAt: string;
+  saved: number;
+  thisMonth: number;
+  remaining: number | null;
+  percent: number | null;
+  monthsLeft: number | null;
+  neededMonthly: number | null;
+  /** YYYY-MM */
+  projected: string | null;
+  status: GoalStatus;
+  entries: GoalEntry[];
+}
+
+export interface GoalInput {
+  id?: string | null;
+  name: string;
+  kind: GoalKind;
+  targetAmount?: number | null;
+  targetDate?: string | null;
+  monthly?: number | null;
+  accountId?: string | null;
+  note?: string | null;
+  done?: boolean;
+  initial?: number | null;
+}
+
+export interface EntryInput {
+  id?: string | null;
+  goalId: string;
+  date: string;
+  amount: number;
+  note?: string | null;
+}
+
+export interface AccountShare {
+  accountId: string;
+  name: string;
+  balance: number;
+  allocated: number;
+  free: number;
+}
+
+export interface Goals {
+  goals: Goal[];
+  accounts: AccountShare[];
+  saved: number;
+  monthly: number;
+  thisMonth: number;
+  emergency: { monthlyExpense: number; monthsUsed: number; suggested: number };
+}
+
+export interface NetMonth {
+  /** YYYY-MM */
+  month: string;
+  assets: number;
+  debts: number;
+  net: number;
+}
+
+export interface NetWorth {
+  today: string;
+  assets: number;
+  debts: number;
+  net: number;
+  accounts: { accountId: string; name: string; kind: AccountKind; balance: number }[];
+  plans: { planId: string; name: string; remaining: number }[];
+  history: NetMonth[];
+  changeMonth: number | null;
+  changeYear: number | null;
+}
+
+export interface RetirementInput {
+  birthYear: number | null;
+  retirementAge: number;
+  untilAge: number;
+  desired: number;
+  pension: number;
+  other: number;
+  /** null = Summe der Depots */
+  assets: number | null;
+  saving: number;
+  /** Prozent pro Jahr */
+  returnRate: number;
+  inflation: number;
+}
+
+export interface RetirementOutcome {
+  age: number;
+  years: number;
+  payoutYears: number;
+  realRate: number;
+  gap: number;
+  neededCapital: number;
+  neededCapitalNominal: number;
+  projectedCapital: number;
+  shortfall: number;
+  neededSaving: number | null;
+  possiblePayout: number;
+  lastsUntil: number | null;
+  series: { age: number; capital: number; needed: number }[];
+}
+
+export interface Retirement {
+  input: RetirementInput;
+  configured: boolean;
+  depots: number;
+  income: number;
+  assets: number;
+  outcome: RetirementOutcome | null;
+}
+
+// ---------- Berichte und Export ----------
+
+export type PeriodKind = 'month' | 'year';
+
+export interface Period {
+  kind: PeriodKind;
+  /** YYYY-MM oder YYYY */
+  key: string;
+  from: string;
+  to: string;
+  complete: boolean;
+}
+
+export interface ReportTotals {
+  income: number;
+  /** negativ */
+  expense: number;
+  net: number;
+  /** Prozent, eine Nachkommastelle; null ohne Einnahmen */
+  rate: number | null;
+  count: number;
+}
+
+export interface ReportCategoryLine {
+  /** Oberkategorie, null = ohne Kategorie */
+  categoryId: string | null;
+  amount: number;
+  previous: number;
+  share: number;
+  count: number;
+  budget: number | null;
+}
+
+export interface ReportPayee {
+  name: string;
+  amount: number;
+  count: number;
+}
+
+export interface ReportPoint {
+  /** YYYY-MM-DD oder YYYY-MM */
+  key: string;
+  income: number;
+  expense: number;
+}
+
+export interface Report {
+  period: Period;
+  previous: Period;
+  totals: ReportTotals;
+  previousTotals: ReportTotals;
+  expenses: ReportCategoryLine[];
+  income: ReportCategoryLine[];
+  series: ReportPoint[];
+  previousSeries: ReportPoint[];
+  payees: ReportPayee[];
+  largest: Transaction[];
+  uncategorized: number;
+  saved: number;
+  netWorth: number | null;
+  netWorthChange: number | null;
+  firstMonth: string | null;
+}
+
+export type ExportFormat = 'pdf' | 'xlsx';
+
+export interface ExportContext {
+  lang: string;
+  labels: Record<string, string>;
+  number: { decimal: string; group: string; prefix: string; suffix: string; percent: string };
+  datePattern: string;
+  periodLabel: string;
+  previousLabel: string;
+  pointLabels: string[];
+  categories: Record<string, { name: string; color: string | null }>;
+  theme: Record<string, string>;
+}

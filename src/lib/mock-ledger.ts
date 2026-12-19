@@ -155,7 +155,8 @@ function seedDemo() {
   const giro = { id: id(), name: 'Sparkasse Girokonto', kind: 'giro' as const, institution: 'Sparkasse', iban: 'DE89370400440532013000', currency: 'EUR', openingBalance: 184_250, overdraftLimit: 150_000, color: null, archived: false, createdAt: stamp() };
   const tagesgeld = { id: id(), name: 'Tagesgeld', kind: 'savings' as const, institution: 'Trade Republic', iban: 'DE02120300000000202051', currency: 'EUR', openingBalance: 850_000, overdraftLimit: null, color: null, archived: false, createdAt: stamp() };
   const bar = { id: id(), name: 'Bargeld', kind: 'cash' as const, institution: null, iban: null, currency: 'EUR', openingBalance: 6_000, overdraftLimit: null, color: null, archived: false, createdAt: stamp() };
-  accounts = [giro, tagesgeld, bar];
+  const depot = { id: id(), name: 'ETF-Depot', kind: 'depot' as const, institution: 'Trade Republic', iban: null, currency: 'EUR', openingBalance: 1_245_000, overdraftLimit: null, color: null, archived: false, createdAt: stamp() };
+  accounts = [giro, tagesgeld, bar, depot];
   const today = new Date();
   const day = (monthOffset: number, d: number) => {
     const x = new Date(today.getFullYear(), today.getMonth() + monthOffset, d);

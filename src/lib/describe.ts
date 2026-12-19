@@ -1,6 +1,6 @@
 // Macht aus einem Logbuch-Eintrag (Aktionsschlüssel + Details) einen lesbaren Satz.
 import { has, t } from './i18n/index.svelte';
-import { category, categoryPath, formatDay, formatMoney } from './ledger.svelte';
+import { category, categoryPath, formatDay, formatMoney, monthLabel } from './ledger.svelte';
 import type { LogEntry } from './types';
 
 const fieldKeys: Record<string, string> = {
@@ -59,6 +59,12 @@ export function describe(entry: LogEntry): string {
     case 'logbook.exported':
       p.format = String(d.format ?? '').toUpperCase();
       break;
+    case 'report.exported': {
+      const period = String(d.period ?? '');
+      p.format = d.format === 'xlsx' ? 'Excel' : String(d.format ?? '').toUpperCase();
+      p.period = /^\d{4}-\d{2}$/.test(period) ? monthLabel(period) : period;
+      break;
+    }
     case 'category.created':
     case 'category.updated':
     case 'category.deleted':
@@ -110,6 +116,16 @@ export function describe(entry: LogEntry): string {
     case 'alert.dismissed':
       if (has(`alerts.kind.${d.kind}`)) p.kind = t(`alerts.kind.${d.kind}`);
       break;
+    case 'goal.created':
+    case 'goal.saved':
+      if (has(`goals.kind.${d.kind}`)) p.kind = t(`goals.kind.${d.kind}`);
+      break;
+    case 'goal.entry': {
+      const amount = Number(d.amount ?? 0);
+      p.amount = formatMoney(Math.abs(amount));
+      if (amount < 0) return t('log.goal.withdrawal', p);
+      break;
+    }
   }
   const key = `log.${entry.action}`;
   return has(key) ? t(key, p) : entry.action;

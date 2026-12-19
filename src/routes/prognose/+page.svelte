@@ -11,7 +11,7 @@
   import type { Forecast, Scenario } from '$lib/types';
   import Icon from '$lib/components/Icon.svelte';
   import InfoTip from '$lib/components/InfoTip.svelte';
-  import ForecastChart, { type ChartPoint } from '$lib/components/planning/ForecastChart.svelte';
+  import LineChart, { type ChartPoint } from '$lib/components/LineChart.svelte';
 
   const ranges = [3, 6, 12, 24];
   const durations = ['1', '3', '6', '12', '24', 'forever'];
@@ -166,7 +166,7 @@
         <h2 id="chart-title">{t('forecast.chart.title')}</h2>
         <span class="muted">{t('forecast.chart.sub')}</span>
       </div>
-      <ForecastChart {points} compare={hasScenarios} label={t('forecast.chart.title')} />
+      <LineChart {points} compare={hasScenarios} label={t('forecast.chart.title')} />
     </section>
 
     <section class="block" aria-labelledby="scenarios-title">

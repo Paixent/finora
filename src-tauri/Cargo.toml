@@ -1,6 +1,6 @@
 [package]
 name = "finora"
-version = "0.5.0"
+version = "0.6.0"
 description = "Finora – Finance Tracker"
 authors = ["Paixent"]
 license = "AGPL-3.0-only"
@@ -37,6 +37,11 @@ csv = "1"
 anthropic = { version = "0.3", default-features = false, features = ["rustls", "schemars"] }
 schemars = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+# Exporte: PDF-Berichte mit Typst (Vorlage und Schrift sind eingebettet), Excel mit rust_xlsxwriter.
+typst = "0.15"
+typst-pdf = "0.15"
+typst-layout = "0.15"
+rust_xlsxwriter = "0.106"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
