@@ -61,7 +61,7 @@
       case 'disabled':
         return t('update.disabled');
       case 'error':
-        return t('update.error');
+        return u.phase === 'check' ? t('update.checkFailed') : t('update.error');
       default:
         return '';
     }

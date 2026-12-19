@@ -18,6 +18,15 @@ use crate::state::AppState;
 
 pub const EVENT: &str = "finora://update";
 
+/// In welchem Schritt ein Fehler passiert ist. Scheitert nur die Suche (z. B. offline),
+/// zeigt die Oberfläche keinen Warnhinweis, sondern nur einen Eintrag in den Einstellungen.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Phase {
+    Check,
+    Install,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(
     tag = "stage",
@@ -49,6 +58,7 @@ pub enum UpdateStatus {
     Disabled,
     Error {
         message: String,
+        phase: Phase,
     },
 }
 
@@ -64,24 +74,35 @@ pub async fn run(app: AppHandle, install: bool) -> Result<()> {
     }
     let result = run_inner(&app, install).await;
     state.updating.store(false, Ordering::SeqCst);
-    if let Err(e) = &result {
-        emit(
-            &app,
-            UpdateStatus::Error {
-                message: e.to_string(),
-            },
-        );
-        state.log(
-            Level::Warn,
-            "update",
-            "update.failed",
-            json!({ "error": e.to_string() }),
-        );
+    match result {
+        Ok(()) => Ok(()),
+        Err((phase, e)) => {
+            emit(
+                &app,
+                UpdateStatus::Error {
+                    message: e.to_string(),
+                    phase,
+                },
+            );
+            state.log(
+                Level::Warn,
+                "update",
+                "update.failed",
+                json!({ "phase": phase, "error": e.to_string() }),
+            );
+            Err(e)
+        }
     }
-    result
 }
 
-async fn run_inner(app: &AppHandle, install: bool) -> Result<()> {
+fn failed(phase: Phase) -> impl FnOnce(tauri_plugin_updater::Error) -> (Phase, FinoraError) {
+    move |e| (phase, FinoraError::Update(e.to_string()))
+}
+
+async fn run_inner(
+    app: &AppHandle,
+    install: bool,
+) -> std::result::Result<(), (Phase, FinoraError)> {
     let state = app.state::<AppState>();
     if cfg!(debug_assertions) && std::env::var_os("FINORA_DEV_UPDATER").is_none() {
         emit(app, UpdateStatus::Disabled);
@@ -89,14 +110,8 @@ async fn run_inner(app: &AppHandle, install: bool) -> Result<()> {
     }
 
     emit(app, UpdateStatus::Checking);
-    let updater = app
-        .updater()
-        .map_err(|e| FinoraError::Update(e.to_string()))?;
-    let Some(update) = updater
-        .check()
-        .await
-        .map_err(|e| FinoraError::Update(e.to_string()))?
-    else {
+    let updater = app.updater().map_err(failed(Phase::Check))?;
+    let Some(update) = updater.check().await.map_err(failed(Phase::Check))? else {
         let current = app.package_info().version.to_string();
         state.log(
             Level::Info,
@@ -153,7 +168,7 @@ async fn run_inner(app: &AppHandle, install: bool) -> Result<()> {
             || {},
         )
         .await
-        .map_err(|e| FinoraError::Update(e.to_string()))?;
+        .map_err(failed(Phase::Install))?;
 
     emit(
         app,
@@ -170,9 +185,7 @@ async fn run_inner(app: &AppHandle, install: bool) -> Result<()> {
     // Datenbank sauber schließen, bevor die App ersetzt wird.
     state.close_db();
     // Unter Windows beendet sich Finora hier selbst; der Installer startet es danach neu.
-    update
-        .install(bytes)
-        .map_err(|e| FinoraError::Update(e.to_string()))?;
+    update.install(bytes).map_err(failed(Phase::Install))?;
     emit(app, UpdateStatus::Restarting { version });
     app.restart();
 }

@@ -12,7 +12,7 @@
       (u.stage === 'downloading' ||
         u.stage === 'installing' ||
         u.stage === 'restarting' ||
-        u.stage === 'error' ||
+        (u.stage === 'error' && u.phase === 'install') ||
         (u.stage === 'available' && !app.status?.config.autoUpdate))
   );
   const percent = $derived(

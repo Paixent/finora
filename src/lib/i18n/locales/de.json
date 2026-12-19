@@ -188,5 +188,7 @@
   "log.reason.key_missing": "Schlüssel fehlt im System",
   "log.reason.key_invalid": "falscher Schlüssel",
   "log.reason.recovery_format": "Tippfehler im Wiederherstellungsschlüssel",
-  "log.reason.other": "unbekannter Fehler"
+  "log.reason.other": "unbekannter Fehler",
+  "update.checkFailed": "Finora konnte nicht nach Updates suchen. Bist du online?",
+  "log.update.checkFailed": "Suche nach Updates fehlgeschlagen"
 }

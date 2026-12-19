@@ -74,7 +74,7 @@ export type UpdateStatus =
   | { stage: 'installing'; version: string }
   | { stage: 'restarting'; version: string }
   | { stage: 'disabled' }
-  | { stage: 'error'; message: string };
+  | { stage: 'error'; message: string; phase: 'check' | 'install' };
 
 export interface ApiError {
   code: string;

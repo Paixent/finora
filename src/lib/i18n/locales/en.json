@@ -188,5 +188,7 @@
   "log.reason.key_missing": "key missing from system",
   "log.reason.key_invalid": "wrong key",
   "log.reason.recovery_format": "typo in recovery key",
-  "log.reason.other": "unknown error"
+  "log.reason.other": "unknown error",
+  "update.checkFailed": "Finora couldn't check for updates. Are you online?",
+  "log.update.checkFailed": "Checking for updates failed"
 }

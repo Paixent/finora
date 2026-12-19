@@ -34,6 +34,9 @@ export function describe(entry: LogEntry): string {
         .map((f) => (fieldKeys[f] ? t(fieldKeys[f]) : String(f)))
         .join(', ');
       break;
+    case 'update.failed':
+      if (d.phase === 'check') return t('log.update.checkFailed');
+      break;
     case 'logbook.exported':
       p.format = String(d.format ?? '').toUpperCase();
       break;
