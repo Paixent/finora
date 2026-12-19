@@ -1,5 +1,7 @@
 //! Befehle, die die Oberfläche aufrufen kann (`invoke(...)`).
 
+pub mod ledger;
+
 use std::fs;
 use std::path::PathBuf;
 
@@ -16,7 +18,9 @@ use crate::updater;
 use crate::vault;
 
 /// Führt blockierende Arbeit (Systemdialoge, Datenbank öffnen) im Hintergrund aus.
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+pub(crate) async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
     tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| FinoraError::Other(format!("Hintergrundaufgabe abgebrochen: {e}")))?

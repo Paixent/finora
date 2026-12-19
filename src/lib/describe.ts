@@ -1,5 +1,6 @@
 // Macht aus einem Logbuch-Eintrag (Aktionsschlüssel + Details) einen lesbaren Satz.
 import { has, t } from './i18n/index.svelte';
+import { category, categoryPath, formatDay, formatMoney } from './ledger.svelte';
 import type { LogEntry } from './types';
 
 const fieldKeys: Record<string, string> = {
@@ -39,6 +40,23 @@ export function describe(entry: LogEntry): string {
       break;
     case 'logbook.exported':
       p.format = String(d.format ?? '').toUpperCase();
+      break;
+    case 'category.created':
+    case 'category.updated':
+    case 'category.deleted':
+      // Standard-Kategorien haben keinen eigenen Namen, nur einen Schlüssel.
+      if (!d.name && d.key) p.name = t(`category.${d.key}`);
+      break;
+    case 'rule.created':
+    case 'rule.updated':
+      // Gelöschte Kategorien sind nicht mehr bekannt.
+      p.category = category(String(d.category ?? '')) ? categoryPath(String(d.category)) : '–';
+      break;
+    case 'transaction.created':
+    case 'transaction.updated':
+    case 'transaction.deleted':
+      p.amount = formatMoney(Number(d.amount ?? 0));
+      p.date = formatDay(String(d.date ?? ''));
       break;
   }
   const key = `log.${entry.action}`;

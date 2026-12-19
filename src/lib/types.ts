@@ -76,7 +76,257 @@ export type UpdateStatus =
   | { stage: 'disabled' }
   | { stage: 'error'; message: string; phase: 'check' | 'install' };
 
+
 export interface ApiError {
   code: string;
   message: string;
+  /** Bei `invalid`: Feld, bei `import_format`: Grund */
+  detail?: string | null;
+}
+
+// ---------- Konten, Buchungen, Kategorien, Regeln ----------
+
+export type AccountKind = 'giro' | 'savings' | 'credit_card' | 'cash' | 'paypal' | 'depot' | 'other';
+
+export interface Account {
+  id: string;
+  name: string;
+  kind: AccountKind;
+  institution: string | null;
+  iban: string | null;
+  currency: string;
+  openingBalance: number;
+  color: string | null;
+  archived: boolean;
+  /** Cent */
+  balance: number;
+  transactionCount: number;
+  lastBooking: string | null;
+  createdAt: string;
+}
+
+export interface AccountInput {
+  id?: string | null;
+  name: string;
+  kind?: AccountKind;
+  institution?: string | null;
+  iban?: string | null;
+  currency?: string | null;
+  color?: string | null;
+  archived?: boolean;
+  openingBalance?: number | null;
+}
+
+export type CategoryKind = 'expense' | 'income' | 'transfer';
+
+export interface Category {
+  id: string;
+  parentId: string | null;
+  builtinKey: string | null;
+  name: string | null;
+  kind: CategoryKind;
+  color: string | null;
+  sortOrder: number;
+  transactionCount: number;
+  ruleCount: number;
+}
+
+export interface CategoryInput {
+  id?: string | null;
+  parentId?: string | null;
+  name?: string | null;
+  kind?: CategoryKind;
+  color?: string | null;
+}
+
+export type RuleField = 'any' | 'counterparty' | 'purpose' | 'iban';
+export type RuleOp = 'contains' | 'equals' | 'starts_with';
+export type Direction = 'in' | 'out';
+
+export interface Rule {
+  id: string;
+  categoryId: string;
+  field: RuleField;
+  operator: RuleOp;
+  pattern: string;
+  direction: Direction | null;
+  amountMin: number | null;
+  amountMax: number | null;
+  priority: number;
+  enabled: boolean;
+  builtin: boolean;
+  createdAt: string;
+}
+
+export interface RuleInput {
+  id?: string | null;
+  categoryId: string;
+  field: RuleField;
+  operator: RuleOp;
+  pattern: string;
+  direction?: Direction | null;
+  amountMin?: number | null;
+  amountMax?: number | null;
+  priority?: number;
+  enabled?: boolean;
+}
+
+export interface RuleTest {
+  count: number;
+  samples: { bookingDate: string; amount: number; counterparty: string | null; purpose: string | null }[];
+}
+
+export type TxSource = 'manual' | 'csv' | 'fints' | 'pdf';
+
+export interface Transaction {
+  id: string;
+  accountId: string;
+  bookingDate: string;
+  valueDate: string | null;
+  amount: number;
+  currency: string;
+  counterparty: string | null;
+  counterpartyIban: string | null;
+  counterpartyBic: string | null;
+  purpose: string | null;
+  bookingText: string | null;
+  creditorId: string | null;
+  mandateRef: string | null;
+  endToEndRef: string | null;
+  categoryId: string | null;
+  categorySource: 'manual' | 'rule' | 'ai' | null;
+  ruleId: string | null;
+  note: string | null;
+  source: TxSource;
+  importId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TxFilter {
+  accountId?: string | null;
+  categoryId?: string | null;
+  search?: string | null;
+  from?: string | null;
+  to?: string | null;
+  direction?: Direction | null;
+  importId?: string | null;
+  limit?: number;
+  offset?: number;
+}
+
+export interface TxPage {
+  items: Transaction[];
+  total: number;
+  income: number;
+  expense: number;
+}
+
+export interface TxInput {
+  id?: string | null;
+  accountId: string;
+  bookingDate: string;
+  amount: number;
+  counterparty?: string | null;
+  counterpartyIban?: string | null;
+  purpose?: string | null;
+  categoryId?: string | null;
+  note?: string | null;
+}
+
+export interface Overview {
+  accountCount: number;
+  totalBalance: number;
+  month: { income: number; expense: number };
+  previousMonth: { income: number; expense: number };
+  uncategorized: number;
+  topCategories: { categoryId: string | null; amount: number }[];
+  recent: Transaction[];
+}
+
+// ---------- Import ----------
+
+export type ImportFormat = 'sparkasse_camt' | 'sparkasse_mt940' | 'trade_republic' | 'generic';
+export type DateOrder = 'dmy' | 'ymd' | 'mdy';
+
+export interface Mapping {
+  delimiter: string;
+  headerRow: number;
+  date: number | null;
+  valueDate: number | null;
+  amount: number | null;
+  debit: number | null;
+  credit: number | null;
+  counterparty: number | null;
+  iban: number | null;
+  bic: number | null;
+  purpose: number | null;
+  bookingText: number | null;
+  currency: number | null;
+  creditorId: number | null;
+  mandateRef: number | null;
+  endToEndRef: number | null;
+  status: number | null;
+  externalId: number | null;
+  account: number | null;
+  fee: number | null;
+  tax: number | null;
+  dateOrder: DateOrder;
+  decimalComma: boolean;
+}
+
+export type RowStatus = 'new' | 'duplicate' | 'possible' | 'pending';
+
+export interface PreviewRow {
+  index: number;
+  line: number;
+  bookingDate: string;
+  amount: number;
+  currency: string;
+  counterparty: string | null;
+  purpose: string | null;
+  bookingText: string | null;
+  status: RowStatus;
+  categoryId: string | null;
+  matches: { bookingDate: string; amount: number; counterparty: string | null; manual: boolean } | null;
+}
+
+export interface ImportPreview {
+  id: string;
+  fileName: string;
+  format: ImportFormat;
+  mapping: Mapping;
+  columns: string[];
+  sample: string[][];
+  accountIban: string | null;
+  matchedAccountId: string | null;
+  accountId: string | null;
+  previousImport: { createdAt: string; imported: number } | null;
+  rows: PreviewRow[];
+  errors: { line: number; reason: string; text: string }[];
+  counts: { new: number; duplicate: number; possible: number; pending: number; errors: number; zero: number };
+  dateFrom: string | null;
+  dateTo: string | null;
+}
+
+export interface ImportResult {
+  importId: string;
+  imported: number;
+  duplicates: number;
+  skipped: number;
+  categorized: number;
+}
+
+export interface ImportRecord {
+  id: string;
+  accountId: string;
+  format: ImportFormat;
+  fileName: string | null;
+  imported: number;
+  duplicates: number;
+  skipped: number;
+  dateFrom: string | null;
+  dateTo: string | null;
+  createdAt: string;
+  undoneAt: string | null;
 }

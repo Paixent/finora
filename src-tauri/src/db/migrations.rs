@@ -35,6 +35,107 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX idx_logbook_ts ON logbook (ts);
     CREATE INDEX idx_logbook_category ON logbook (category);
     "#,
+    // 2: Konten, Buchungen, Kategorien, Regeln, Importe.
+    // Aufzählungswerte (Kontoart usw.) prüft der Rust-Kern, nicht die Datenbank,
+    // damit neue Werte keine Migration brauchen. Beträge in Cent.
+    r#"
+    CREATE TABLE accounts (
+        id              TEXT PRIMARY KEY,
+        name            TEXT NOT NULL,
+        kind            TEXT NOT NULL,
+        institution     TEXT,
+        iban            TEXT,
+        currency        TEXT NOT NULL DEFAULT 'EUR',
+        opening_balance INTEGER NOT NULL DEFAULT 0,
+        color           TEXT,
+        sort_order      INTEGER NOT NULL DEFAULT 0,
+        archived        INTEGER NOT NULL DEFAULT 0,
+        created_at      TEXT NOT NULL,
+        updated_at      TEXT NOT NULL,
+        deleted_at      TEXT
+    );
+
+    CREATE TABLE categories (
+        id          TEXT PRIMARY KEY,
+        parent_id   TEXT REFERENCES categories (id),
+        builtin_key TEXT,
+        name        TEXT,
+        kind        TEXT NOT NULL,
+        color       TEXT,
+        sort_order  INTEGER NOT NULL DEFAULT 0,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL,
+        deleted_at  TEXT
+    );
+
+    CREATE TABLE rules (
+        id          TEXT PRIMARY KEY,
+        category_id TEXT NOT NULL REFERENCES categories (id),
+        field       TEXT NOT NULL,
+        operator    TEXT NOT NULL,
+        pattern     TEXT NOT NULL,
+        direction   TEXT,
+        amount_min  INTEGER,
+        amount_max  INTEGER,
+        priority    INTEGER NOT NULL DEFAULT 0,
+        enabled     INTEGER NOT NULL DEFAULT 1,
+        builtin     INTEGER NOT NULL DEFAULT 0,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL,
+        deleted_at  TEXT
+    );
+
+    CREATE TABLE imports (
+        id         TEXT PRIMARY KEY,
+        account_id TEXT NOT NULL REFERENCES accounts (id),
+        format     TEXT NOT NULL,
+        file_name  TEXT,
+        file_hash  TEXT NOT NULL,
+        imported   INTEGER NOT NULL DEFAULT 0,
+        duplicates INTEGER NOT NULL DEFAULT 0,
+        skipped    INTEGER NOT NULL DEFAULT 0,
+        date_from  TEXT,
+        date_to    TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+    );
+
+    CREATE TABLE transactions (
+        id                TEXT PRIMARY KEY,
+        account_id        TEXT NOT NULL REFERENCES accounts (id),
+        booking_date      TEXT NOT NULL,
+        value_date        TEXT,
+        amount            INTEGER NOT NULL,
+        currency          TEXT NOT NULL DEFAULT 'EUR',
+        counterparty      TEXT,
+        counterparty_iban TEXT,
+        counterparty_bic  TEXT,
+        purpose           TEXT,
+        booking_text      TEXT,
+        creditor_id       TEXT,
+        mandate_ref       TEXT,
+        end_to_end_ref    TEXT,
+        external_id       TEXT,
+        category_id       TEXT REFERENCES categories (id),
+        category_source   TEXT,
+        rule_id           TEXT,
+        note              TEXT,
+        source            TEXT NOT NULL,
+        import_id         TEXT REFERENCES imports (id),
+        fingerprint       TEXT NOT NULL DEFAULT '',
+        created_at        TEXT NOT NULL,
+        updated_at        TEXT NOT NULL,
+        deleted_at        TEXT
+    );
+    CREATE INDEX idx_tx_account_date ON transactions (account_id, booking_date);
+    CREATE INDEX idx_tx_date ON transactions (booking_date);
+    CREATE INDEX idx_tx_category ON transactions (category_id);
+    CREATE INDEX idx_tx_fingerprint ON transactions (account_id, fingerprint);
+    CREATE INDEX idx_tx_import ON transactions (import_id);
+    CREATE INDEX idx_categories_parent ON categories (parent_id);
+    CREATE INDEX idx_rules_category ON rules (category_id);
+    "#,
 ];
 
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;

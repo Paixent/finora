@@ -1,7 +1,8 @@
 //! Finora – Finance Tracker
 //!
 //! Rust-Kern der Desktop-App: verschlüsselte Datenbank, Anmeldung über das
-//! Betriebssystem, Logbuch und automatische Updates.
+//! Betriebssystem, Logbuch, automatische Updates, Konten, Buchungen, Kategorien,
+//! Regeln und Import von Kontoauszügen.
 
 mod auth;
 mod commands;
@@ -9,7 +10,9 @@ mod config;
 mod crypto;
 mod db;
 mod error;
+mod import;
 mod keystore;
+mod ledger;
 mod logbook;
 mod state;
 mod updater;
@@ -57,6 +60,28 @@ pub fn run() {
             commands::save_recovery_file,
             commands::log_event,
             commands::check_for_updates,
+            commands::ledger::accounts_list,
+            commands::ledger::account_save,
+            commands::ledger::account_set_balance,
+            commands::ledger::account_delete,
+            commands::ledger::categories_list,
+            commands::ledger::category_save,
+            commands::ledger::category_reset_name,
+            commands::ledger::category_delete,
+            commands::ledger::rules_list,
+            commands::ledger::rule_save,
+            commands::ledger::rule_delete,
+            commands::ledger::rule_test,
+            commands::ledger::rules_apply,
+            commands::ledger::transactions_query,
+            commands::ledger::transaction_save,
+            commands::ledger::transactions_set_category,
+            commands::ledger::transaction_delete,
+            commands::ledger::overview,
+            commands::ledger::import_preview,
+            commands::ledger::import_commit,
+            commands::ledger::imports_history,
+            commands::ledger::import_undo,
         ])
         .run(tauri::generate_context!())
         .expect("Finora konnte nicht gestartet werden");

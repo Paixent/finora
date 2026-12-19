@@ -3,13 +3,29 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type {
+  Account,
+  AccountInput,
   ApiError,
+  Category,
+  CategoryInput,
   Config,
+  ImportPreview,
+  ImportRecord,
+  ImportResult,
   Level,
   LogFilter,
   LogPage,
+  Mapping,
+  Overview,
+  Rule,
+  RuleInput,
+  RuleTest,
   SecurityInfo,
   Status,
+  Transaction,
+  TxFilter,
+  TxInput,
+  TxPage,
   UpdateStatus
 } from './types';
 
@@ -48,7 +64,38 @@ export const api = {
     call<void>('save_recovery_file', { file: { path, contents } }),
   logEvent: (level: Level, category: string, action: string, details?: Record<string, unknown>) =>
     call<void>('log_event', { level, category, action, details }),
-  checkForUpdates: (install?: boolean) => call<void>('check_for_updates', { install })
+  checkForUpdates: (install?: boolean) => call<void>('check_for_updates', { install }),
+
+  accounts: () => call<Account[]>('accounts_list'),
+  saveAccount: (input: AccountInput) => call<Account>('account_save', { input }),
+  setAccountBalance: (id: string, balance: number) => call<Account>('account_set_balance', { id, balance }),
+  deleteAccount: (id: string) => call<number>('account_delete', { id }),
+
+  categories: () => call<Category[]>('categories_list'),
+  saveCategory: (input: CategoryInput) => call<Category>('category_save', { input }),
+  resetCategoryName: (id: string) => call<Category>('category_reset_name', { id }),
+  deleteCategory: (id: string) =>
+    call<{ categories: number; transactions: number; rules: number }>('category_delete', { id }),
+
+  rules: () => call<Rule[]>('rules_list'),
+  saveRule: (input: RuleInput) => call<Rule>('rule_save', { input }),
+  deleteRule: (id: string) => call<void>('rule_delete', { id }),
+  testRule: (input: RuleInput) => call<RuleTest>('rule_test', { input }),
+  applyRules: () => call<number>('rules_apply'),
+
+  transactions: (filter: TxFilter) => call<TxPage>('transactions_query', { filter }),
+  saveTransaction: (input: TxInput) => call<Transaction>('transaction_save', { input }),
+  setCategory: (ids: string[], categoryId: string | null) =>
+    call<number>('transactions_set_category', { ids, categoryId }),
+  deleteTransaction: (id: string) => call<void>('transaction_delete', { id }),
+  overview: (month: string) => call<Overview>('overview', { month }),
+
+  importPreview: (path: string, accountId?: string | null, mapping?: Mapping | null) =>
+    call<ImportPreview>('import_preview', { request: { path, accountId, mapping } }),
+  importCommit: (previewId: string, accountId: string, selected: number[]) =>
+    call<ImportResult>('import_commit', { previewId, accountId, selected }),
+  importHistory: () => call<ImportRecord[]>('imports_history'),
+  importUndo: (id: string) => call<number>('import_undo', { id })
 };
 
 export async function onUpdateStatus(cb: (s: UpdateStatus) => void): Promise<UnlistenFn> {
@@ -58,6 +105,33 @@ export async function onUpdateStatus(cb: (s: UpdateStatus) => void): Promise<Unl
     return mockOnUpdate(cb);
   }
   return () => {};
+}
+
+/** Öffnen-Dialog für Kontoauszüge; im Browser gibt es eine Beispieldatei. */
+export async function chooseImportFile(filterName: string): Promise<string | null> {
+  if (!inTauri) return import.meta.env.DEV ? '/tmp/Umsaetze_DE89370400440532013000.csv' : null;
+  const { open } = await import('@tauri-apps/plugin-dialog');
+  const picked = await open({
+    multiple: false,
+    directory: false,
+    filters: [{ name: filterName, extensions: ['csv', 'CSV', 'txt'] }]
+  });
+  return typeof picked === 'string' ? picked : null;
+}
+
+/** Dateien, die auf das Fenster gezogen werden (nur Desktop-App). */
+export async function onFileDrop(cb: (paths: string[]) => void, hover?: (over: boolean) => void): Promise<UnlistenFn> {
+  if (!inTauri) return () => {};
+  const { getCurrentWebview } = await import('@tauri-apps/api/webview');
+  return getCurrentWebview().onDragDropEvent((e) => {
+    const p = e.payload;
+    if (p.type === 'over' || p.type === 'enter') hover?.(true);
+    else if (p.type === 'leave') hover?.(false);
+    else if (p.type === 'drop') {
+      hover?.(false);
+      cb(p.paths);
+    }
+  });
 }
 
 /** Speichern-Dialog; im Browser gibt es nur einen Platzhalterpfad. */

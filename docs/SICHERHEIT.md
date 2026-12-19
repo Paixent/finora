@@ -17,6 +17,12 @@ Alles liegt lokal im Datenordner von Finora:
 | `config.json` | Sprache, Aussehen, Update- und Sperr-Einstellungen | nein, enthält keine persönlichen Daten |
 | `pending-log.jsonl` | Logbuch-Einträge aus der Zeit vor dem Entsperren (z. B. „Update installiert“) | nein, enthält keine persönlichen Daten; wird beim Entsperren übernommen und gelöscht |
 
+### Importierte Dateien
+
+- Finora liest eine CSV-Datei nur, wenn du sie auswählst oder hineinziehst, und kopiert ihren Inhalt in die verschlüsselte Datenbank. Die Datei selbst bleibt, wo sie war, und wird nicht verändert. Lösch sie danach, wenn du sie nicht mehr brauchst: Bank-Exporte sind unverschlüsselt.
+- Die Vorschau eines Imports liegt nur im Arbeitsspeicher und wird beim Sperren verworfen.
+- Das Logbuch nennt Dateinamen, Kontonamen sowie Datum und Betrag einzelner Buchungen. Ein exportiertes Logbuch (CSV/JSON) ist unverschlüsselt, behandle es wie einen Kontoauszug.
+
 ## Der Schlüssel
 
 - Beim Einrichten erzeugt Finora einen zufälligen 256-Bit-Schlüssel.

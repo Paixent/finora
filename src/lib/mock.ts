@@ -1,5 +1,6 @@
 // Nur für die Entwicklung im Browser: ahmt den Rust-Kern nach.
-// URL-Parameter: ?state=needs_setup|locked|unlocked&platform=windows|macos&auth=off&update=available
+// URL-Parameter: ?state=needs_setup|locked|unlocked&platform=windows|macos&auth=off&update=available&demo=1
+import { ledgerMock } from './mock-ledger';
 import type { Config, LogEntry, LogFilter, Status, UpdateStatus } from './types';
 
 const params = new URLSearchParams(location.search);
@@ -123,8 +124,11 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
     case 'check_for_updates':
       simulateUpdate(args.install ?? config.autoUpdate);
       return;
-    default:
+    default: {
+      const result = ledgerMock(cmd, args);
+      if (result.handled) return result.value;
       throw { code: 'other', message: `Unbekannter Befehl ${cmd}` };
+    }
   }
 }
 

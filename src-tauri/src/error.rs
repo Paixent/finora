@@ -37,6 +37,14 @@ pub enum FinoraError {
     Json(#[from] serde_json::Error),
     #[error("Update: {0}")]
     Update(String),
+    /// Ungültige Eingabe; der Text ist der Name des Feldes (z. B. `iban`).
+    #[error("Ungültige Eingabe: {0}")]
+    Invalid(&'static str),
+    #[error("Nicht gefunden")]
+    NotFound,
+    /// Datei lässt sich nicht importieren; der Text ist ein Grund-Schlüssel (z. B. `no_rows`).
+    #[error("Import: {0}")]
+    ImportFormat(&'static str),
     #[error("{0}")]
     Other(String),
 }
@@ -59,6 +67,9 @@ impl FinoraError {
             Self::Io(_) => "io",
             Self::Json(_) => "json",
             Self::Update(_) => "update",
+            Self::Invalid(_) => "invalid",
+            Self::NotFound => "not_found",
+            Self::ImportFormat(_) => "import_format",
             Self::Other(_) => "other",
         }
     }
@@ -67,9 +78,15 @@ impl FinoraError {
 impl Serialize for FinoraError {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
-        let mut s = serializer.serialize_struct("FinoraError", 2)?;
+        let mut s = serializer.serialize_struct("FinoraError", 3)?;
         s.serialize_field("code", self.code())?;
         s.serialize_field("message", &self.to_string())?;
+        // Feld bzw. Grund, den die Oberfläche übersetzt.
+        let detail = match self {
+            Self::Invalid(d) | Self::ImportFormat(d) => Some(*d),
+            _ => None,
+        };
+        s.serialize_field("detail", &detail)?;
         s.end()
     }
 }
