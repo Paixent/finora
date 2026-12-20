@@ -1,7 +1,8 @@
 // Zentraler Zustand der Oberfläche.
 import { api, asApiError, onUpdateStatus } from './api';
 import { has, setLocale, t } from './i18n/index.svelte';
-import { applyTheme } from './theme';
+import { loadThemesAndLocales } from './extensions.svelte';
+import { applyThemes } from './themes.svelte';
 import type { ApiError, Config, Status, UpdateStatus } from './types';
 
 export const app = $state({
@@ -16,7 +17,7 @@ export const app = $state({
 
 export function applyConfig(config: Config) {
   setLocale(config.language);
-  applyTheme(config.theme, config.appearance);
+  applyThemes(config.themes?.length ? config.themes : [config.theme], config.appearance);
 }
 
 export async function refreshStatus() {
@@ -30,6 +31,8 @@ let updateListening = false;
 
 export async function boot() {
   try {
+    // Installierte Themes und Sprachen braucht schon der Sperrbildschirm.
+    await loadThemesAndLocales();
     await refreshStatus();
     if (!updateListening) {
       updateListening = true;

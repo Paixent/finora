@@ -183,7 +183,7 @@
     exporting = format;
     saved = null;
     try {
-      const context = exportContext(r.period.kind, r.period.key, r.previous.key, r.series.length);
+      const context = exportContext(r.period.kind, r.period.key, r.previous.key, r.series.length, format);
       const done = await api.exportReport(r.period.kind, r.period.key, format, path, context);
       saved = { path: done, name: done.split(/[\\/]/).pop() ?? done };
       error = null;

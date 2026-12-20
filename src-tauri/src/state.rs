@@ -20,6 +20,12 @@ pub struct Paths {
     pub db: PathBuf,
     pub config: PathBuf,
     pub pending_log: PathBuf,
+    /// Installierte Themes (`<id>.json`)
+    pub themes: PathBuf,
+    /// Installierte Sprachen (`<code>.json`)
+    pub locales: PathBuf,
+    /// Installierte Plugins (`<id>.wasm`)
+    pub plugins: PathBuf,
 }
 
 impl Paths {
@@ -28,6 +34,9 @@ impl Paths {
             db: data_dir.join("finora.db"),
             config: data_dir.join("config.json"),
             pending_log: data_dir.join("pending-log.jsonl"),
+            themes: data_dir.join("themes"),
+            locales: data_dir.join("locales"),
+            plugins: data_dir.join("plugins"),
             data_dir,
         }
     }

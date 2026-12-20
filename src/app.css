@@ -1,8 +1,8 @@
 /*
  * Finora – Grundstil
  *
- * Alle Farben kommen aus CSS-Variablen. Ein Theme setzt nur Variablen,
- * so dass später importierte Themes (auch Teil-Themes) einzelne Werte überlagern können.
+ * Alle Farben kommen aus CSS-Variablen. Ein Theme setzt nur Variablen, so dass
+ * mehrere Themes (auch Teil-Themes) sich nach Priorität überlagern können.
  */
 
 /* ---------- Themes ---------- */
@@ -29,8 +29,12 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* Finora Rot (Standard): Sparkassen-nahes Signalrot, ohne Logo oder Marke. */
-:root[data-theme='finora-rot'][data-mode='light'] {
+/*
+ * Grundwerte = Finora Rot. Die aktiven Themes (src/lib/themes.svelte.ts) setzen ihre
+ * Werte zur Laufzeit in einem eigenen <style> mit stärkerem Selektor darüber.
+ */
+:root[data-mode='light'] {
+  color-scheme: light;
   --accent: #d0021b;
   --accent-strong: #a40015;
   --accent-ink: #ffffff;
@@ -38,46 +42,6 @@
   --panel: #c8001a;
   --panel-deep: #9e0014;
   --panel-ink: #ffffff;
-}
-
-:root[data-theme='finora-rot'][data-mode='dark'] {
-  --accent: #ff4257;
-  --accent-strong: #ff6b7c;
-  --accent-ink: #1a0004;
-  --accent-soft: #3a1219;
-  --panel: #a80018;
-  --panel-deep: #6e000f;
-  --panel-ink: #ffffff;
-}
-
-/* Schwarz-Weiß: schlicht, ohne Farbe. */
-:root[data-theme='schwarz-weiss'][data-mode='light'] {
-  --accent: #000000;
-  --accent-strong: #000000;
-  --accent-ink: #ffffff;
-  --accent-soft: #ececec;
-  --panel: #000000;
-  --panel-deep: #000000;
-  --panel-ink: #ffffff;
-  --chart-1: #16181d;
-  --chart-2: #80868f;
-}
-
-:root[data-theme='schwarz-weiss'][data-mode='dark'] {
-  --accent: #ffffff;
-  --accent-strong: #ffffff;
-  --accent-ink: #000000;
-  --accent-soft: #2a2a2a;
-  --panel: #ffffff;
-  --panel-deep: #ffffff;
-  --panel-ink: #000000;
-  --chart-1: #eceef1;
-  --chart-2: #7c828c;
-}
-
-/* Hell/Dunkel: Flächen und Schrift */
-:root[data-mode='light'] {
-  color-scheme: light;
   --bg: #f3f4f6;
   --surface: #ffffff;
   --surface-2: #f8f9fa;
@@ -101,6 +65,13 @@
 
 :root[data-mode='dark'] {
   color-scheme: dark;
+  --accent: #ff4257;
+  --accent-strong: #ff6b7c;
+  --accent-ink: #1a0004;
+  --accent-soft: #3a1219;
+  --panel: #a80018;
+  --panel-deep: #6e000f;
+  --panel-ink: #ffffff;
   --bg: #111317;
   --surface: #1a1d22;
   --surface-2: #20242a;

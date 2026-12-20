@@ -1,0 +1,21 @@
+{
+  "type": "finora-theme",
+  "format": 1,
+  "id": "druckfreundlich",
+  "name": { "de": "Druckfreundlich", "en": "Print-friendly" },
+  "description": {
+    "de": "Teil-Theme nur für PDF und Excel: schwarze Überschriften und graue Diagramme, spart Farbe beim Drucken. Die App selbst bleibt unverändert.",
+    "en": "Partial theme for PDF and Excel only: black headings and grey charts, saves ink when printing. The app itself stays as it is."
+  },
+  "author": "Finora",
+  "version": "1.0.0",
+  "export": {
+    "accent": "#16181d",
+    "accent-ink": "#ffffff",
+    "chart-1": "#3b414b",
+    "chart-2": "#a8aeb8",
+    "surface-2": "#f4f4f4",
+    "ok": "#16181d",
+    "danger": "#16181d"
+  }
+}

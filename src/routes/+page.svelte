@@ -12,6 +12,11 @@
   import { aiReady } from '$lib/ai.svelte';
   import { alertHref, alertIcon, alertText, alertTitle } from '$lib/planning.svelte';
   import InfoTip from '$lib/components/InfoTip.svelte';
+  import PluginView from '$lib/components/plugin/PluginView.svelte';
+  import { activePlugins, local, pluginHref } from '$lib/extensions.svelte';
+
+  // Widgets der eingeschalteten Plugins (z. B. offene Beträge aus „Verleihen“).
+  const widgets = $derived(activePlugins().flatMap((p) => p.widgets.map((w) => ({ plugin: p, view: w }))));
 
   const hour = new Date().getHours();
   const greeting = hour < 11 ? 'overview.greeting.morning' : hour < 18 ? 'overview.greeting.day' : 'overview.greeting.evening';
@@ -351,6 +356,22 @@
   {/if}
 {/if}
 
+{#if widgets.length}
+  <div class="columns widgets">
+    {#each widgets as w (w.plugin.id + w.view.id)}
+      <section aria-label={local(w.view.title)}>
+        <div class="sec-head">
+          <h2>{local(w.view.title)}</h2>
+          {#if w.plugin.pages.length}
+            <a href={pluginHref(w.plugin.id, w.plugin.pages[0].id)}>{t('overview.widget.open')}</a>
+          {/if}
+        </div>
+        <PluginView plugin={w.plugin} target={`widget:${w.view.id}`} compact />
+      </section>
+    {/each}
+  </div>
+{/if}
+
 <div class="columns status">
   <section>
     <h2>{t('overview.status.title')}</h2>
@@ -618,6 +639,10 @@
 
   .columns.status {
     margin-top: 44px;
+  }
+
+  .columns.widgets section {
+    min-width: 0;
   }
 
   .columns h2,

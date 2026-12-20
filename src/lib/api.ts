@@ -2,6 +2,7 @@
 // Attrappe ein, damit sich die Oberfläche auch ohne Desktop-App ansehen lässt.
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type { ThemeEntry, ThemeFile } from './themes.svelte';
 import type {
   Account,
   AccountInput,
@@ -36,13 +37,22 @@ import type {
   ImportResult,
   Level,
   LogFilter,
+  LocaleInfo,
+  LocaleSummary,
   LogPage,
   Mapping,
+  MarketInstalled,
+  MarketKind,
+  MarketSource,
   NetWorth,
   Overview,
   PeriodKind,
   Plan,
   PlanInput,
+  PluginCall,
+  PluginInfo,
+  PluginInstalled,
+  PluginReply,
   RecurringSuggestion,
   Report,
   Retirement,
@@ -53,6 +63,7 @@ import type {
   Scenario,
   SecurityInfo,
   Status,
+  ThemePreview,
   Transaction,
   TxFilter,
   TxInput,
@@ -173,8 +184,67 @@ export const api = {
   exportReport: (kind: PeriodKind, key: string, format: ExportFormat, path: string, context: ExportContext) =>
     call<string>('report_export', { kind, key, format, path, context }),
   exportOpen: (path: string) => call<void>('export_open', { path }),
-  exportReveal: (path: string) => call<void>('export_reveal', { path })
+  exportReveal: (path: string) => call<void>('export_reveal', { path }),
+
+  // Themes
+  themes: () => call<ThemeEntry[]>('themes_list'),
+  themeCheck: (text: string) => call<ThemePreview>('theme_check', { text }),
+  themeCheckFile: (path: string) => call<ThemePreview>('theme_check_file', { path }),
+  themeInstall: (text: string, source: 'file' | 'text' | 'ai') =>
+    call<ThemeFile>('theme_install', { text, source }),
+  themeRemove: (id: string) => call<Config>('theme_remove', { id }),
+  themeExport: (id: string, path: string) => call<void>('theme_export', { id, path }),
+  themePrompt: (description: string, base: string | null, language: string) =>
+    call<string>('theme_prompt', { description, base, language }),
+  themeGenerate: (description: string, base: string | null, language: string) =>
+    call<ThemePreview>('theme_generate', { description, base, language }),
+
+  // Sprachen
+  locales: () => call<LocaleInfo[]>('locales_list'),
+  localeCheckFile: (path: string) => call<LocaleSummary>('locale_check_file', { path }),
+  localeInstallFile: (path: string) => call<LocaleInfo>('locale_install_file', { path }),
+  localeCheck: (text: string, code: string) => call<LocaleSummary>('locale_check', { text, code }),
+  localeInstall: (text: string, code: string) => call<LocaleInfo>('locale_install', { text, code }),
+  localeRemove: (code: string) => call<Config>('locale_remove', { code }),
+  localeExport: (code: string, path: string) => call<void>('locale_export', { code, path }),
+  localePrompt: (code: string, name: string) => call<string>('locale_prompt', { code, name }),
+  localeGenerate: (code: string, name: string) =>
+    call<LocaleSummary>('locale_generate', { input: { code, name } }),
+
+  // Marketplace
+  marketplace: () => call<MarketSource[]>('marketplace_load'),
+  marketplaceInstall: (source: string, kind: MarketKind, id: string) =>
+    call<MarketInstalled>('marketplace_install', { source, kind, id }),
+
+  // Plugins
+  plugins: () => call<PluginInfo[]>('plugins_list'),
+  pluginEnable: (id: string, permissions: string[]) => call<PluginInfo>('plugin_enable', { id, permissions }),
+  pluginDisable: (id: string) => call<PluginInfo>('plugin_disable', { id }),
+  pluginInstallFile: (path: string) => call<PluginInstalled>('plugin_install_file', { path }),
+  pluginRemove: (id: string, deleteData: boolean) => call<void>('plugin_remove', { id, deleteData }),
+  pluginClearData: (id: string) => call<PluginInfo>('plugin_clear_data', { id }),
+  pluginExportData: (id: string, path: string) => call<number>('plugin_export_data', { id, path }),
+  pluginCall: (input: PluginCall) => call<PluginReply>('plugin_call', { input })
 };
+
+/** Fortschritt beim Übersetzen einer Sprache per KI. */
+export async function onLocaleProgress(cb: (p: { done: number; total: number }) => void): Promise<UnlistenFn> {
+  if (!inTauri) return () => {};
+  return listen<{ done: number; total: number }>('locale-progress', (e) => cb(e.payload));
+}
+
+/** Öffnen-Dialog für Erweiterungen (Theme, Sprache, Plugin). */
+export async function chooseFile(filterName: string, extensions: string[]): Promise<string | null> {
+  if (!inTauri) return import.meta.env.DEV ? `/tmp/beispiel.${extensions[0]}` : null;
+  const { open } = await import('@tauri-apps/plugin-dialog');
+  const picked = await open({ multiple: false, directory: false, filters: [{ name: filterName, extensions }] });
+  return typeof picked === 'string' ? picked : null;
+}
+
+/** Text in die Zwischenablage (Kopier-Prompts). */
+export async function copyText(text: string): Promise<void> {
+  await navigator.clipboard.writeText(text);
+}
 
 /** Fortschritt einer KI-Anfrage in mehreren Teilen. */
 export async function onAiProgress(cb: (p: { done: number; total: number }) => void): Promise<UnlistenFn> {

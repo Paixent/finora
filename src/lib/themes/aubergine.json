@@ -1,0 +1,30 @@
+{
+  "type": "finora-theme",
+  "format": 1,
+  "id": "aubergine",
+  "name": { "de": "Aubergine", "en": "Aubergine" },
+  "description": {
+    "de": "Ein warmes Violett mit etwas Eleganz. Ändert nur die Akzentfarben.",
+    "en": "A warm violet with a touch of elegance. Changes only the accent colours."
+  },
+  "author": "Finora",
+  "version": "1.0.0",
+  "light": {
+    "accent": "#6b3fa0",
+    "accent-strong": "#552f82",
+    "accent-ink": "#ffffff",
+    "accent-soft": "#f2ecf8",
+    "panel": "#5e3591",
+    "panel-deep": "#42246a",
+    "panel-ink": "#ffffff"
+  },
+  "dark": {
+    "accent": "#b994f2",
+    "accent-strong": "#cfb3f8",
+    "accent-ink": "#160a26",
+    "accent-soft": "#2b1e3e",
+    "panel": "#5a3290",
+    "panel-deep": "#351c58",
+    "panel-ink": "#ffffff"
+  }
+}

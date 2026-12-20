@@ -11,5 +11,6 @@ vite.config.ts.timestamp-*
 
 # Finora
 /src-tauri/target
+/plugins/target
 *.key
 !*.key.pub

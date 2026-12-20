@@ -3,8 +3,8 @@
 // der Rust-Kern, so steht im Export dasselbe wie in der App.
 import { i18n, locales } from './i18n/index.svelte';
 import { categoryColor, categoryName, ledger, monthLabel } from './ledger.svelte';
-import { exportColors } from './theme';
-import type { ExportContext, PeriodKind } from './types';
+import { exportColors } from './themes.svelte';
+import type { ExportContext, ExportFormat, PeriodKind } from './types';
 
 /** Alle Texte unter `export.*` ohne den Präfix; fehlende kommen aus Englisch. */
 function labels(): Record<string, string> {
@@ -61,7 +61,13 @@ export function shortMonths(locale: string): string[] {
   return Array.from({ length: 12 }, (_, m) => f.format(new Date(2026, m, 1)));
 }
 
-export function exportContext(kind: PeriodKind, key: string, previousKey: string, days = 31): ExportContext {
+export function exportContext(
+  kind: PeriodKind,
+  key: string,
+  previousKey: string,
+  days: number,
+  format: ExportFormat
+): ExportContext {
   const locale = i18n.locale;
   const categories: ExportContext['categories'] = {};
   for (const c of ledger.categories) {
@@ -77,6 +83,6 @@ export function exportContext(kind: PeriodKind, key: string, previousKey: string
     previousLabel: periodLabel(kind, previousKey),
     pointLabels: kind === 'year' ? shortMonths(locale) : Array.from({ length: days }, (_, i) => String(i + 1)),
     categories,
-    theme: exportColors()
+    theme: exportColors(format)
   };
 }

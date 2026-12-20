@@ -1,0 +1,30 @@
+{
+  "type": "finora-theme",
+  "format": 1,
+  "id": "wald",
+  "name": { "de": "Wald", "en": "Forest" },
+  "description": {
+    "de": "Sattes Grün für alle, die es naturnah mögen. Ändert nur die Akzentfarben.",
+    "en": "Rich green for a natural feel. Changes only the accent colours."
+  },
+  "author": "Finora",
+  "version": "1.0.0",
+  "light": {
+    "accent": "#1b7340",
+    "accent-strong": "#145a32",
+    "accent-ink": "#ffffff",
+    "accent-soft": "#e6f3ea",
+    "panel": "#1b6b3d",
+    "panel-deep": "#124a2a",
+    "panel-ink": "#ffffff"
+  },
+  "dark": {
+    "accent": "#5fd39a",
+    "accent-strong": "#8ae0b6",
+    "accent-ink": "#04170d",
+    "accent-soft": "#132b1f",
+    "panel": "#1b6a3d",
+    "panel-deep": "#0f3d24",
+    "panel-ink": "#ffffff"
+  }
+}

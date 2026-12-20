@@ -2,8 +2,10 @@
 
 pub mod ai;
 pub mod commitments;
+pub mod extensions;
 pub mod ledger;
 pub mod planning;
+pub mod plugins;
 pub mod reports;
 pub mod wealth;
 
@@ -160,6 +162,7 @@ pub fn set_config(state: State<'_, AppState>, config: Config) -> Result<Config> 
         // Diese Felder ändert nur der Rust-Kern selbst.
         c.last_version = last_version;
         c.auth_mode = auth_mode;
+        c.sanitize();
     })?;
     let fields = after.changed_fields(&before);
     if !fields.is_empty() {

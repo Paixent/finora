@@ -12,6 +12,9 @@
   <a href="docs/VERTRAEGE.md">Verträge</a> ·
   <a href="docs/PLANUNG.md">Budgets und Prognose</a> ·
   <a href="docs/SPAREN.md">Sparen und Vermögen</a> ·
+  <a href="docs/THEMES.md">Themes</a> ·
+  <a href="docs/PLUGINS.md">Plugins</a> ·
+  <a href="docs/MARKETPLACE.md">Marketplace</a> ·
   <a href="docs/SICHERHEIT.md">Sicherheit</a> ·
   <a href="docs/ARCHITEKTUR.md">Architektur</a> ·
   <a href="docs/ENTWICKLUNG.md">Entwicklung</a>
@@ -21,7 +24,7 @@
 
 Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Ausgaben automatisch von der Bank holen, Kategorien zuordnen und daraus Budgets, Prognosen, Warnungen, Rücklagen und Altersvorsorge berechnen. Alle Daten bleiben auf deinem Computer, in einer verschlüsselten Datenbank.
 
-> **Stand: Phase 5 (Sparziele, Vermögen, Altersvorsorge, Berichte und Export).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen per Regel oder auf Wunsch per KI Kategorien zuordnen, Abos, Verträge und Ratenkäufe im Blick behalten, Budgets mit Ampel setzen, vor Minus und auffälligen Abbuchungen gewarnt werden, sehen, wie sich das Geld in den nächsten Monaten entwickelt, auf Ziele sparen, das Nettovermögen verfolgen, die Altersvorsorge durchrechnen und Monats- und Jahresberichte als PDF oder Excel speichern. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
+> **Stand: Phase 6 (Themes, Sprachen, Plugins und Marketplace).** Konten anlegen, Kontoauszüge als CSV importieren (Sparkasse, Trade Republic, andere Banken), Buchungen per Regel oder auf Wunsch per KI Kategorien zuordnen, Abos, Verträge und Ratenkäufe im Blick behalten, Budgets mit Ampel setzen, vor Minus und auffälligen Abbuchungen gewarnt werden, sehen, wie sich das Geld in den nächsten Monaten entwickelt, auf Ziele sparen, das Nettovermögen verfolgen, die Altersvorsorge durchrechnen, Monats- und Jahresberichte als PDF oder Excel speichern, Finora mit Themes, Sprachen und Plugins anpassen und verliehenes Geld im Blick behalten. Der automatische Abruf per FinTS folgt, sobald die Bank-Registrierung bestätigt ist.
 
 ## Was Finora heute kann
 
@@ -45,6 +48,15 @@ Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Au
 - **Export als PDF und Excel:** Berichte als gesetztes PDF zum Ablegen und Drucken oder als Excel-Arbeitsmappe mit Formeln, Diagrammen und allen Umsätzen. Beide übernehmen Sprache, Zahlenformat und die Farben des Themes. Details: [docs/BERICHTE.md](docs/BERICHTE.md).
 - **KI-Zuordnung (optional):** Was keine Regel erkennt, schlägt eine KI vor: Claude (API oder Claude Code), ChatGPT, Gemini, Mistral oder lokal mit Ollama. Vorher zeigt Finora genau, was gesendet wird; IBANs, Nummern, E-Mail-Adressen und Namen von Privatpersonen ersetzt es durch Platzhalter. Du prüfst jeden Vorschlag, und auf Wunsch entstehen daraus neue Regeln. Details: [docs/KI.md](docs/KI.md).
 
+**Anpassen und erweitern**
+
+- **Themes wie Texture-Packs:** sechs Themes sind dabei, darunter Finora Rot, Schwarz-Weiß und ein druckfreundliches für PDF und Excel. Mehrere lassen sich übereinander legen und sortieren; ein Theme darf nur einen Teil ändern, zum Beispiel nur die Akzentfarbe oder nur die Berichte. Eigene Themes entstehen per KI oder mit einem Prompt für einen beliebigen KI-Chat, mit Vorschau vor dem Installieren. Details: [docs/THEMES.md](docs/THEMES.md).
+- **Sprachen als Dateien:** Englisch ist die Grundlage, jede weitere Sprache eine JSON-Datei. Finora übersetzt sich auf Wunsch mit der eingerichteten KI selbst in eine neue Sprache oder gibt dir einen Prompt dafür; fehlende Texte erscheinen auf Englisch. Details: [docs/SPRACHEN.md](docs/SPRACHEN.md).
+- **Plugins in einer Sandbox:** Plugins bringen eigene Seiten und Bausteine für die Übersicht. Sie laufen als WebAssembly abgeschottet, ohne Internet und ohne Dateizugriff, sehen nie IBANs und nur die Daten, die du ihnen beim Einschalten erlaubst. Details: [docs/PLUGINS.md](docs/PLUGINS.md).
+- **Verleihen und Schulden** (Plugin): wem du Geld geliehen hast und wem du etwas schuldest, pro Person mit Verlauf, Teilrückzahlungen und Fälligkeit. Die offenen Beträge stehen auch auf der Übersicht, Überfälliges ist markiert.
+- **Monatsabschluss** (Plugin): jeder Monat kurz zusammengefasst, mit dem, was auffiel (Kategorien, die stark gestiegen sind, überschrittene Budgets, größte Ausgabe, Sparquote), und einer Notiz für den nächsten Monat. Abgeschlossene Monate bleiben mit ihren Zahlen im Verlauf.
+- **Marketplace:** Themes, Sprachen und Plugins aus der offiziellen Liste oder aus GitHub-Repositories, die du selbst hinzufügst, mit einem Klick installieren und aktualisieren. Jede Datei wird mit ihrer Prüfsumme verglichen. Details: [docs/MARKETPLACE.md](docs/MARKETPLACE.md).
+
 **Sicherheit und Komfort**
 
 - **Echte Installation:** Installer für Windows (`.exe`) und macOS (`.dmg`), kein Terminal nötig.
@@ -54,7 +66,7 @@ Finora ist eine Desktop-App für **Windows** und **macOS**. Sie soll Ein- und Au
 - **Wiederherstellungsschlüssel:** Falls der Schlüssel im System verloren geht, z. B. nach einer Neuinstallation von Windows.
 - **Automatische Sperre** nach einstellbarer Zeit ohne Eingabe.
 - **Logbuch:** Jede Aktion der App wird protokolliert (auch jeder Import, jede Regeländerung und jede KI-Anfrage), ist filterbar und als CSV (Excel) oder JSON exportierbar.
-- **Deutsch und Englisch**, hell und dunkel, Themes „Finora Rot“ und „Schwarz-Weiß“.
+- **Deutsch und Englisch** mitgeliefert, weitere Sprachen als Datei, hell und dunkel.
 - **Erklärungen** (ⓘ) zu jeder Einstellung.
 
 ## Installieren
@@ -79,7 +91,7 @@ Die Warnungen erscheinen, weil Finora nicht mit einem kostenpflichtigen Entwickl
 | 4b ✅ | Budgets mit Ampel, Warnungen (Dispo, ungewöhnliche Ausgaben, doppelte Abbuchungen), Prognosen und „Was wäre wenn“ |
 | 5a ✅ | Sparziele und Rücklagen, Notgroschen, Nettovermögen im Verlauf, Altersvorsorge-Rechner |
 | 5b ✅ | Berichte, PDF- und Excel-Export im Theme-Stil |
-| 6 | Themes und Sprachen als Dateien, Plugin-System (Sandbox) und Marketplace |
+| 6 ✅ | Themes und Sprachen als Dateien, Plugin-System (Sandbox) mit Verleihen und Monatsabschluss, Marketplace |
 | später | Trade-Republic-PDF und pytr, Belege mit OCR, Android-App, Sync über einen eigenen Raspberry Pi |
 
 ## Für Entwickler
@@ -94,7 +106,7 @@ cd src-tauri && cargo test
 
 Voraussetzungen, Projektaufbau und Tests stehen in [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), wie eine neue Version veröffentlicht wird in [docs/RELEASES.md](docs/RELEASES.md).
 
-**Technik:** [Tauri 2](https://tauri.app) mit Rust-Kern, Oberfläche in Svelte 5 und TypeScript, Datenbank SQLite/SQLCipher, PDF-Satz mit [Typst](https://typst.app), Excel mit [rust_xlsxwriter](https://github.com/jmcnamara/rust_xlsxwriter).
+**Technik:** [Tauri 2](https://tauri.app) mit Rust-Kern, Oberfläche in Svelte 5 und TypeScript, Datenbank SQLite/SQLCipher, PDF-Satz mit [Typst](https://typst.app), Excel mit [rust_xlsxwriter](https://github.com/jmcnamara/rust_xlsxwriter), Plugins als WebAssembly in [wasmi](https://github.com/wasmi-labs/wasmi).
 
 ## Lizenz
 
@@ -102,4 +114,4 @@ Finora steht unter der [GNU Affero General Public License v3.0](LICENSE). Die mi
 
 ---
 
-<sub>English: Finora is a local-first, encrypted personal finance desktop app for Windows and macOS, built with Tauri, Rust and Svelte. The interface is available in German and English. Licensed under AGPL-3.0.</sub>
+<sub>English: Finora is a local-first, encrypted personal finance desktop app for Windows and macOS, built with Tauri, Rust and Svelte. The interface ships in German and English; more languages, themes and sandboxed WebAssembly plugins can be installed from files or an in-app marketplace. Licensed under AGPL-3.0.</sub>

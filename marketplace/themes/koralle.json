@@ -1,0 +1,34 @@
+{
+  "type": "finora-theme",
+  "format": 1,
+  "id": "koralle",
+  "name": { "de": "Koralle", "en": "Coral" },
+  "description": {
+    "de": "Warmes Korallenorange mit Petrol als zweiter Diagrammfarbe. Ändert nur die Akzente.",
+    "en": "Warm coral orange with teal as the second chart colour. Changes only the accents."
+  },
+  "author": "Finora",
+  "version": "1.0.0",
+  "light": {
+    "accent": "#c2410c",
+    "accent-strong": "#9a3412",
+    "accent-ink": "#ffffff",
+    "accent-soft": "#fdeee6",
+    "panel": "#c2410c",
+    "panel-deep": "#8f2f08",
+    "panel-ink": "#ffffff",
+    "chart-1": "#c2410c",
+    "chart-2": "#0f766e"
+  },
+  "dark": {
+    "accent": "#ff8a5c",
+    "accent-strong": "#ffab88",
+    "accent-ink": "#2a0d00",
+    "accent-soft": "#3b1d12",
+    "panel": "#b23a0b",
+    "panel-deep": "#6e2306",
+    "panel-ink": "#ffffff",
+    "chart-1": "#ff8a5c",
+    "chart-2": "#2dd4bf"
+  }
+}

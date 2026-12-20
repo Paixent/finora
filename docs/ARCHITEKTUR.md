@@ -18,8 +18,12 @@
 │  │   Kategorien und -Regeln (auch für Rust) │               Duplikate        │
 │  ├─ lib/ai.svelte.ts, components/ai/        ├─ ai/          KI: Anbieter,    │
 │  │   KI-Einstellungen, Vorschau, Prüfliste  │   Anonymisierung, Vorschläge   │
-│  ├─ lib/i18n/  Sprachdateien                ├─ logbook.rs   Logbuch          │
-│  └─ app.css   Themes (CSS-Variablen)        ├─ updater.rs   Auto-Update      │
+│  ├─ lib/i18n/  Sprachdateien                ├─ extensions/  Themes, Sprachen,│
+│  ├─ lib/themes.svelte.ts  Theme-Stapel      │   Marketplace                  │
+│  ├─ components/extensions/  Erweiterungen   ├─ plugins/     WASM-Sandbox,    │
+│  ├─ components/plugin/  Plugin-Bausteine    │   Rechte, Speicher             │
+│  └─ app.css   Grundstil                     ├─ logbook.rs   Logbuch          │
+│                                             ├─ updater.rs   Auto-Update      │
 │                                             └─ config.rs    Einstellungen    │
 └──────────────────────────────────────────────────────────────────────────────┘
           │ Windows Hello / Touch ID     │ Credential Manager / Keychain
@@ -29,11 +33,11 @@
 
 ## Grundsätze
 
-- **Local-first:** Alles liegt lokal. Netzwerk nur für Updates und, wenn eingeschaltet und bestätigt, für die KI-Zuordnung (später: Bankabruf).
+- **Local-first:** Alles liegt lokal. Netzwerk nur für Updates, für den Marketplace (erst nach Klick auf „Liste laden“) und, wenn eingeschaltet und bestätigt, für die KI (später: Bankabruf).
 - **Der Rust-Kern ist die einzige Stelle mit Zugriff auf Daten und Schlüssel.** Die Oberfläche bekommt nur, was sie anzeigen muss.
 - **Alles wird protokolliert** (`logbook.rs`). Einträge speichern einen Aktionsschlüssel wie `security.unlocked` und Details als JSON; den Text erzeugt die Oberfläche in der gewählten Sprache (`src/lib/describe.ts`).
 - **Texte nie im Code:** Alle Texte stehen in `src/lib/i18n/locales/*.json`. Englisch ist die Basis, ein Test prüft, dass jede Sprache alle Schlüssel und Platzhalter hat.
-- **Themes sind CSS-Variablen** (`src/app.css`). Später werden Theme-Dateien importiert und nach Priorität überlagert; Teil-Themes setzen nur einzelne Variablen.
+- **Themes sind CSS-Variablen.** Theme-Dateien werden nach Priorität überlagert; Teil-Themes setzen nur einzelne Variablen (siehe unten).
 
 ## Ablauf beim Start
 
@@ -84,7 +88,7 @@
 ## Berichte und Export
 
 - `ledger/reports.rs`: Monats- oder Jahresbericht (`report(kind, key, today)`) mit dem Zeitraum davor zum Vergleich. Umbuchungen (Kategorien der Art `transfer`) zählen nicht. Ausgaben sind alle Abbuchungen, Einnahmen alle Eingänge, beide nach Oberkategorie gruppiert, so dass die Kategorie-Tabellen genau die Gesamtwerte ergeben. Dazu Verlauf je Tag oder Monat, die zehn größten Empfänger und Ausgaben, Anzahl ohne Kategorie, Budgets (nur im Monat), Einzahlungen in Töpfe (`goal_entries`) und Nettovermögen am Ende des Zeitraums (`networth`). Gespeichert wird nichts.
-- `export/mod.rs`: Was die Oberfläche beisteuert (`ExportContext`): Texte unter `export.*` aus der Sprachdatei, Zahlen- und Datumsformat aus `Intl`, Kategorienamen und -farben und die Farben des aktiven Themes in der hellen Variante (`exportColors()` in `src/lib/theme.ts` liest sie aus den Stilregeln). Farben werden auf `#rrggbb` geprüft, fehlende durch Standardwerte ersetzt.
+- `export/mod.rs`: Was die Oberfläche beisteuert (`ExportContext`): Texte unter `export.*` aus der Sprachdatei, Zahlen- und Datumsformat aus `Intl`, Kategorienamen und -farben und die Farben des Theme-Stapels für PDF bzw. Excel (`exportColors()` in `src/lib/themes.svelte.ts`). Farben werden auf `#rrggbb` geprüft, fehlende durch Standardwerte ersetzt.
 - `export/pdf.rs` + `export/report.typ`: PDF mit [Typst](https://typst.app) als Bibliothek. Vorlage und Schrift (Hanken Grotesk, `src-tauri/fonts/`, SIL Open Font License) sind ins Programm eingebettet; die Vorlage liest nur `data.json` mit fertig formatierten Texten. Dateizugriffe aus der Vorlage gibt es nicht. Diagramm im Monat: Ausgaben aufsummiert gegen den Vormonat, im Jahr Säulen für Einnahmen und Ausgaben je Monat. Vergleichsspalten entfallen, wenn es für den Zeitraum davor keine Daten gibt.
 - `export/xlsx.rs`: Excel mit `rust_xlsxwriter`, drei Blätter (Übersicht mit Kennzahlen und Kategorien, Verlauf je Tag oder Monat mit Diagramm, alle Umsätze als Excel-Tabelle mit Summenzeile). Summen, Anteile und Veränderungen sind Formeln mit vorberechnetem Ergebnis, damit auch Programme ohne Neuberechnung (z. B. Vorschauen) die Werte zeigen.
 - `commands/reports.rs`: `report_get`, `report_export` (Pfad muss absolut sein und zur Endung passen; die Datei schreibt der Kern), `export_open` und `export_reveal` nur für Dateien, die in dieser Sitzung exportiert wurden. Logbuch-Kategorie `reports`.
@@ -106,6 +110,16 @@
 - `ai/providers.rs`: Claude über die offizielle Rust-Bibliothek `anthropic` (strukturierte Ausgabe, Aufwand „low“, serverseitiger Ersatz bei Ablehnungen), OpenAI und Mistral über Chat Completions, Gemini über `generateContent`, Ollama über `/api/chat`, jeweils mit JSON-Schema der Antwort. HTTP-Fehler werden auf Gründe wie `auth`, `quota`, `model` abgebildet (`FinoraError::Ai`), die Oberfläche übersetzt sie.
 - `ai/claude_code.rs`: startet `claude -p --output-format json --tools "" --no-session-persistence` mit der Anfrage auf stdin und liest `structured_output`.
 - Fortschritt bei mehreren Teilen kommt als Ereignis `ai-progress`. Das Logbuch nennt Anbieter, Modell und Anzahl, nie Inhalte.
+
+## Themes, Sprachen, Plugins und Marketplace
+
+Alle Erweiterungen liegen im Datenordner (`themes/`, `locales/`, `plugins/`) und werden vom Kern geprüft, bevor sie dort landen. Format und Regeln für Nutzer und Autoren: [THEMES.md](THEMES.md), [SPRACHEN.md](SPRACHEN.md), [PLUGINS.md](PLUGINS.md), [MARKETPLACE.md](MARKETPLACE.md).
+
+- **Themes** (`extensions/themes.rs`, `src/lib/themes.svelte.ts`): JSON mit den Bereichen `light`, `dark`, `export`, `pdf` und `excel`. Der Kern lässt nur bekannte Schlüssel mit geprüften Werten durch (Farben als Hex, Radien von 0 bis 24 px, Schriftnamen nur aus harmlosen Zeichen), alles andere wird verworfen und angezeigt. Die Reihenfolge der aktiven Themes steht in `config.json` (`themes`, oberstes zuerst); Finora Rot liegt immer unten. Die Oberfläche legt die Ebenen übereinander, leitet je Ebene fehlende Akzent-Varianten (`accent-strong`, `accent-soft`, `panel` …) aus `accent` ab und schreibt das Ergebnis als `<style id="finora-theme">`. Dieselbe Rechnung liefert die Farben für PDF und Excel. Mitgelieferte Themes liegen in `src/lib/themes/`, Rust bindet sie beim Kompilieren ein.
+- **Sprachen** (`extensions/locales.rs`): Eine Sprachdatei wird gegen die eingebettete `en.json` geprüft: unbekannte Schlüssel fallen weg, Texte mit anderen Platzhaltern auch. Die Oberfläche lädt installierte Sprachen beim Start nach (`registerLocales`) und fällt pro Schlüssel auf Englisch zurück. Eine neue Sprache per KI entsteht in `commands/extensions.rs` (`locale_generate`): Pakete zu 150 Texten, Antwort als JSON-Schema, Fortschritt als Ereignis `locale-progress`; ein Theme per KI ebenso (`theme_generate`). An die KI gehen nur Texte der Oberfläche bzw. die Beschreibung des Themes.
+- **Plugins** (`plugins/`): `manifest.rs` liest das Manifest aus dem Abschnitt `finora:manifest` der `.wasm`-Datei und prüft Kennung, Version, Schnittstelle, Rechte, Seiten und Bausteine. `runtime.rs` führt das Plugin mit [wasmi](https://github.com/wasmi-labs/wasmi) aus: nur die Importe `finora.host_call` und `finora.host_result`, eine frische Instanz pro Aufruf, begrenzt durch Fuel (Rechenschritte), 64 MB Speicher, 4 MB je Nachricht und 2.000 Rückfragen. `host.rs` beantwortet die Rückfragen und prüft dabei die Rechte; IBAN, BIC, Mandats- und Gläubiger-IDs gibt es über keine Methode. `mod.rs` verwaltet Installation, Prüfsummen und Freigaben (Migration 6: Tabellen `plugins` mit `enabled`, `granted`, `sha256`, `version` und `plugin_data` für den Speicher der Plugins, je Wert höchstens 1 MB, je Plugin 16 MB und 10.000 Schlüssel). Mitgelieferte Plugins stecken im Programm (`src-tauri/bundled-plugins/`, gebaut aus `plugins/`). Ein Plugin antwortet mit Bausteinen als JSON, die `src/lib/components/plugin/` im Stil der App zeichnet; Klicks und Formulare gehen als neue Anfrage zurück.
+- **Marketplace** (`extensions/marketplace.rs`): lädt die offizielle Liste und die eigenen Quellen parallel, nur per HTTPS von GitHub-Hosts, Weiterleitungen nur innerhalb dieser Hosts, Listen bis 2 MB. Beim Installieren vergleicht der Kern die SHA-256-Prüfsumme, prüft die Datei wie beim Import von Hand und verlangt, dass ihre Kennung zum Eintrag passt.
+- Befehle in `commands/extensions.rs` und `commands/plugins.rs`, Logbuch-Kategorien `extensions` und `plugins`.
 
 ## Updates
 

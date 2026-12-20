@@ -16,6 +16,7 @@ Alles liegt lokal im Datenordner von Finora:
 | `finora.db` (+ `-wal`, `-shm`) | alle Finanzdaten und das Logbuch | ja, komplett (SQLCipher, AES-256) |
 | `config.json` | Sprache, Aussehen, Update- und Sperr-Einstellungen | nein, enthält keine persönlichen Daten |
 | `pending-log.jsonl` | Logbuch-Einträge aus der Zeit vor dem Entsperren (z. B. „Update installiert“) | nein, enthält keine persönlichen Daten; wird beim Entsperren übernommen und gelöscht |
+| `themes/`, `locales/`, `plugins/` | installierte Themes, Sprachen und Plugin-Dateien | nein, enthalten keine persönlichen Daten. Was ein Plugin speichert, liegt verschlüsselt in `finora.db`. |
 
 ### Importierte Dateien
 
@@ -31,6 +32,14 @@ Alles liegt lokal im Datenordner von Finora:
 - API-Schlüssel liegen verschlüsselt in `finora.db` (nicht in `config.json`). Die Oberfläche bekommt nur die letzten vier Zeichen zu sehen.
 - Claude Code läuft mit abgeschalteten Werkzeugen (`--tools ""`), ohne gespeicherte Sitzung, ohne MCP-Server und im temporären Ordner des Systems. Es kann so nichts auf dem Computer lesen, ändern oder ausführen.
 - Antworten der KI übernimmt Finora nicht blind: Kategorien müssen aus deiner Liste stammen, Regeln werden vorher an den echten Buchungen geprüft, und übernommen wird nur, was du in der Prüfliste bestätigst.
+
+### Erweiterungen
+
+- **Themes** dürfen nur Farben (als Hex-Wert), Ecken und Schriftnamen festlegen. Finora übernimmt nur bekannte Schlüssel mit geprüften Werten; CSS, Bilder oder Adressen aus dem Netz kommen so nie in die App.
+- **Sprachdateien** enthalten nur Texte. Finora zeigt sie als Text an, nie als HTML.
+- **Plugins** laufen als WebAssembly in einer Sandbox ([wasmi](https://github.com/wasmi-labs/wasmi)). Sie können nicht ins Internet, keine Dateien lesen oder schreiben, keine Programme starten und haben keine Uhr und keinen Zufall. Sie zeichnen ihre Oberfläche nicht selbst, sondern beschreiben sie als JSON; Finora setzt daraus fertige Bausteine zusammen, ohne Links nach außen, Bilder oder HTML. Was ein Plugin von deinen Daten sieht, entscheidest du beim Einschalten; IBANs, BICs, Mandats- und Gläubiger-IDs bekommt es nie. Rechenzeit und Speicher sind pro Aufruf begrenzt. Ändert sich eine Plugin-Datei außerhalb von Finora, bleibt das Plugin aus, bis du es erneut freigibst. Details: [PLUGINS.md](PLUGINS.md).
+- **Marketplace:** Finora verbindet sich erst mit GitHub, wenn du die Liste lädst, lädt nur per HTTPS von GitHub und installiert nur Dateien, deren SHA-256-Prüfsumme zur Liste passt. Die Prüfsumme schützt vor beschädigten oder unterwegs veränderten Dateien, nicht vor einer Quelle, die selbst Unsinn anbietet. Einträge aus eigenen Quellen sind deshalb markiert. Details: [MARKETPLACE.md](MARKETPLACE.md).
+- Was ein Plugin mit freigegebenen Daten anzeigt, kann falsch sein, wie bei jedem Programm. Hinausschicken kann es sie nicht.
 
 ## Der Schlüssel
 

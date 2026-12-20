@@ -199,3 +199,43 @@ test('Berichte und Export: Texte für Vorlagen, Fehler und Logbuch-Einträge', (
   ];
   assert.deepEqual(keys.filter((k) => !(k in base)), []);
 });
+
+test('Erweiterungen: Texte für Fehlergründe, Rechte, Arten und Logbuch-Einträge', () => {
+  const rust = new URL('../src-tauri/src/', import.meta.url);
+  const read = (f) => readFileSync(new URL(f, rust), 'utf8');
+  const files = readdirSync(rust, { recursive: true })
+    .filter((f) => /^(extensions|plugins|commands)[/\\].*\.rs$/.test(f))
+    .map((f) => read(f).split('#[cfg(test)]')[0]);
+  const code = files.join('\n');
+  // ext("grund", …), auch über mehrere Zeilen, und Extension("grund", …)
+  const reasons = new Set([
+    ...[...code.matchAll(/\b(?:ext|Extension)\(\s*"([a-z_]+)"/g)].map((m) => m[1]),
+    ...[...read('plugins/mod.rs').matchAll(/"(plugin_(?:changed|approval|disabled))"/g)].map((m) => m[1])
+  ]);
+  assert.ok(reasons.size >= 30, 'Fehlergründe in extensions/ und plugins/ gefunden');
+  const manifest = read('plugins/manifest.rs');
+  const perms = [...manifest.slice(manifest.indexOf('= [', manifest.indexOf('PERMISSIONS'))).split(']')[0].matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
+  assert.ok(perms.length >= 6, 'Rechte in manifest.rs gefunden');
+  const fields = new Set(
+    ['commands/extensions.rs', 'commands/plugins.rs'].flatMap((f) => [...read(f).matchAll(/Invalid\("([a-z_]+)"\)/g)].map((m) => m[1]))
+  );
+  const actions = new Set(
+    ['commands/extensions.rs', 'commands/plugins.rs'].flatMap((f) =>
+      [...read(f).split('#[cfg(test)]')[0].matchAll(/"((?:theme|locale|marketplace|plugin)\.[a-z_]+)"/g)].map((m) => m[1])
+    )
+  );
+  assert.ok(actions.size >= 15, 'Logbuch-Aktionen gefunden');
+  const keys = [
+    ...[...reasons].map((r) => `errors.extension.${r}`),
+    ...perms.flatMap((p) => [`plugins.perm.${p}`, `plugins.perm.${p}.text`]),
+    ...[...fields].map((f) => `errors.invalid.${f}`),
+    ...[...actions].map((a) => `log.${a}`),
+    ...['theme', 'language', 'plugin'].flatMap((k) => [`market.kind.${k}`, `market.kind.${k}.one`]),
+    ...['light', 'dark', 'export', 'pdf', 'excel'].map((a) => `themes.area.${a}`),
+    ...['themes', 'languages', 'plugins', 'marketplace'].flatMap((x) => [`ext.tab.${x}`, `ext.lead.${x}`]),
+    'logbook.category.extensions',
+    'logbook.category.plugins',
+    'nav.extensions'
+  ];
+  assert.deepEqual(keys.filter((k) => !(k in base)), []);
+});

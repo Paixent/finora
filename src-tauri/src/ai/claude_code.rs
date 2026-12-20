@@ -10,7 +10,6 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::suggest::answer_schema;
 use crate::error::{FinoraError, Result};
 
 const TIMEOUT: Duration = Duration::from_secs(300);
@@ -196,8 +195,14 @@ pub fn probe(custom: &str) -> Result<Probe> {
     })
 }
 
-/// Stellt eine Anfrage und gibt den Antworttext (JSON) zurück.
-pub fn run(custom: &str, model: &str, system: &str, payload: &str) -> Result<String> {
+/// Stellt eine Anfrage und gibt den Antworttext (JSON nach `schema`) zurück.
+pub fn run_with_schema(
+    custom: &str,
+    model: &str,
+    system: &str,
+    payload: &str,
+    schema: &serde_json::Value,
+) -> Result<String> {
     let path = find(custom)?;
     let mut cmd = command(&path);
     cmd.args([
@@ -212,7 +217,7 @@ pub fn run(custom: &str, model: &str, system: &str, payload: &str) -> Result<Str
         CLI_SYSTEM,
     ]);
     if !is_batch(&path) {
-        cmd.arg("--json-schema").arg(answer_schema().to_string());
+        cmd.arg("--json-schema").arg(schema.to_string());
     }
     if !model.is_empty() {
         cmd.arg("--model").arg(model);
@@ -268,6 +273,7 @@ fn interpret(stdout: &str, stderr: &str, code: Option<i32>) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ai::suggest::answer_schema;
 
     #[test]
     fn reads_cli_output() {
@@ -318,7 +324,7 @@ mod tests {
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
         let path = script.display().to_string();
         assert_eq!(probe(&path).unwrap().version, "9.9.9 (Claude Code)");
-        let text = run(&path, "", "Anweisung", "{}").unwrap();
+        let text = run_with_schema(&path, "", "Anweisung", "{}", &answer_schema()).unwrap();
         assert!(text.contains("\"c1\""));
     }
 }

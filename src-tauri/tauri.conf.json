@@ -2,12 +2,12 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Finora",
   "mainBinaryName": "Finora",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "identifier": "io.github.paixent.finora",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm run plugins:build && npm run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm run plugins:build && npm run build",
     "frontendDist": "../build"
   },
   "app": {

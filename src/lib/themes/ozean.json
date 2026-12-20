@@ -1,0 +1,34 @@
+{
+  "type": "finora-theme",
+  "format": 1,
+  "id": "ozean",
+  "name": { "de": "Ozean", "en": "Ocean" },
+  "description": {
+    "de": "Tiefes Blau, sachlich und ruhig. Ändert nur die Akzentfarben.",
+    "en": "Deep blue, calm and matter-of-fact. Changes only the accent colours."
+  },
+  "author": "Finora",
+  "version": "1.0.0",
+  "light": {
+    "accent": "#0b5cad",
+    "accent-strong": "#084a8c",
+    "accent-ink": "#ffffff",
+    "accent-soft": "#e7f0fa",
+    "panel": "#0b5cad",
+    "panel-deep": "#073f78",
+    "panel-ink": "#ffffff",
+    "chart-1": "#0b5cad",
+    "chart-2": "#e0701c"
+  },
+  "dark": {
+    "accent": "#5aa9ff",
+    "accent-strong": "#8cc3ff",
+    "accent-ink": "#04121f",
+    "accent-soft": "#112840",
+    "panel": "#0d4f94",
+    "panel-deep": "#082f59",
+    "panel-ink": "#ffffff",
+    "chart-1": "#5aa9ff",
+    "chart-2": "#e76624"
+  }
+}

@@ -9,7 +9,7 @@
     "dialog:allow-open",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://github.com/Paixent/*" }, { "url": "https://www.gnu.org/licenses/*" }]
+      "allow": [{ "url": "https://github.com/*" }, { "url": "https://www.gnu.org/licenses/*" }]
     }
   ]
 }
