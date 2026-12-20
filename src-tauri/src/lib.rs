@@ -3,7 +3,8 @@
 //! Rust-Kern der Desktop-App: verschlüsselte Datenbank, Anmeldung über das
 //! Betriebssystem, Logbuch, automatische Updates, Konten, Buchungen, Kategorien,
 //! Regeln, Import von Kontoauszügen, Zuordnung per KI, Verträge und Ratenkäufe,
-//! Budgets, Warnungen und Prognosen.
+//! Budgets, Warnungen und Prognosen, Berichte, Themes, Sprachdateien, Plugins
+//! (WebAssembly-Sandbox) und Marketplace.
 
 mod ai;
 mod auth;
@@ -13,10 +14,12 @@ mod crypto;
 mod db;
 mod error;
 mod export;
+mod extensions;
 mod import;
 mod keystore;
 mod ledger;
 mod logbook;
+mod plugins;
 mod state;
 mod updater;
 mod vault;
@@ -123,6 +126,33 @@ pub fn run() {
             commands::reports::report_export,
             commands::reports::export_open,
             commands::reports::export_reveal,
+            commands::extensions::themes_list,
+            commands::extensions::theme_check,
+            commands::extensions::theme_check_file,
+            commands::extensions::theme_install,
+            commands::extensions::theme_remove,
+            commands::extensions::theme_export,
+            commands::extensions::theme_prompt,
+            commands::extensions::theme_generate,
+            commands::extensions::locales_list,
+            commands::extensions::locale_check_file,
+            commands::extensions::locale_install_file,
+            commands::extensions::locale_check,
+            commands::extensions::locale_install,
+            commands::extensions::locale_remove,
+            commands::extensions::locale_export,
+            commands::extensions::locale_prompt,
+            commands::extensions::locale_generate,
+            commands::extensions::marketplace_load,
+            commands::extensions::marketplace_install,
+            commands::plugins::plugins_list,
+            commands::plugins::plugin_enable,
+            commands::plugins::plugin_disable,
+            commands::plugins::plugin_install_file,
+            commands::plugins::plugin_remove,
+            commands::plugins::plugin_clear_data,
+            commands::plugins::plugin_export_data,
+            commands::plugins::plugin_call,
         ])
         .run(tauri::generate_context!())
         .expect("Finora konnte nicht gestartet werden");

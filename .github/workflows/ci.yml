@@ -30,10 +30,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+          targets: wasm32-unknown-unknown
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: |
+            src-tauri
+            plugins
 
       - name: Systempakete für Tauri
         run: |
@@ -51,6 +54,16 @@ jobs:
 
       - name: Oberfläche – Build
         run: npm run build
+
+      - name: Plugins – Formatierung, Lint, Tests
+        working-directory: plugins
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
+      - name: Plugins – WebAssembly bauen
+        run: npm run plugins:build
 
       - name: Rust – Formatierung
         working-directory: src-tauri
@@ -89,11 +102,13 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin,wasm32-unknown-unknown' || 'wasm32-unknown-unknown' }}
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: |
+            src-tauri
+            plugins
 
       - name: Abhängigkeiten
         run: npm ci

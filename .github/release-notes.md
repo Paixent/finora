@@ -1,15 +1,16 @@
-## Neu in Finora 0.6.0
+## Neu in Finora 0.7.0
 
-- **Berichte:** Ein Monat oder ein ganzes Jahr auf einen Blick: Einnahmen, Ausgaben, Saldo und Sparquote im Vergleich zum Vormonat oder Vorjahr, Ausgaben nach Kategorie mit Budget, die größten Empfänger und Ausgaben, dazu wie viel du gespart hast und wie sich dein Vermögen verändert hat. Neu in der Seitenleiste unter *Berichte*.
-- **Export als PDF und Excel:** Jeder Bericht lässt sich als PDF zum Ablegen oder Drucken speichern, oder als Excel-Datei mit allen Umsätzen, Formeln und Diagrammen zum Weiterrechnen. Beide übernehmen Sprache, Zahlenformat und Farben deines Themes.
-- **Sparziele:** Leg Ziele an, zum Beispiel Urlaub oder ein neues Fahrrad, mit Betrag, Wunschdatum und Monatsrate. Finora zeigt, ob du im Plan liegst, welche Rate nötig wäre und wann du das Ziel bei deiner Rate erreichst. Neu unter *Sparziele*.
-- **Rücklagen und Notgroschen:** Rücklagen für Auto, Reparaturen oder Jahresbeiträge, auch ohne festen Zielbetrag. Für den Notgroschen schlägt Finora drei Monatsausgaben vor. Eine Tabelle zeigt, auf welchem Konto das gesparte Geld liegt und was dort noch frei ist.
-- **Vermögen:** Alle Konten, Depots und offenen Raten in einer Zahl, mit Verlauf über Monate und Jahre. Neu unter *Vermögen*.
-- **Altersvorsorge:** Rechne aus, wie viel Kapital du zur Rente brauchst, um deine Rentenlücke zu schließen, ob deine Sparrate reicht und wie lange das Geld hält, in heutiger Kaufkraft. Unter *Vermögen → Altersvorsorge*.
+- **Neuer Bereich Erweiterungen:** Themes, Sprachen, Plugins und der Marketplace an einer Stelle, in der Seitenleiste unter *Erweiterungen*.
+- **Themes übereinander legen:** Mehrere Themes können gleichzeitig aktiv sein, wie Texture-Packs in Spielen. Das obere gewinnt, und ein Theme darf nur einen Teil ändern, etwa nur die Akzentfarbe oder nur PDF und Excel. Neu dabei sind Ozean, Wald, Aubergine und Druckfreundlich, im Marketplace gibt es weitere.
+- **Eigene Themes:** Beschreib in eigenen Worten, wie Finora aussehen soll, und lass die eingerichtete KI ein Theme bauen, oder kopiere einen Prompt in einen KI-Chat deiner Wahl. Vor dem Installieren siehst du eine Vorschau, auf Wunsch in der ganzen App.
+- **Weitere Sprachen:** Jede Sprache ist jetzt eine Datei. Finora kann sich mit der eingerichteten KI selbst in eine neue Sprache übersetzen oder gibt dir einen Prompt dafür. Was fehlt, erscheint auf Englisch.
+- **Plugins:** Erweiterungen mit eigenen Seiten und Bausteinen für die Übersicht. Jedes Plugin läuft abgeschottet, ohne Internet und ohne Zugriff auf deine Dateien, sieht nie IBANs und nur die Daten, die du beim Einschalten erlaubst.
+- **Verleihen und Schulden** (Plugin): Behalte im Blick, wem du Geld geliehen hast und wem du etwas schuldest, mit Rückzahlungen und Fälligkeiten.
+- **Monatsabschluss** (Plugin): Jeder Monat kurz zusammengefasst: was auffiel, welche Kategorien sich verändert haben, wie es um die Budgets steht, dazu eine Notiz für den nächsten Monat.
+- **Marketplace:** Themes, Sprachen und Plugins mit einem Klick installieren und aktualisieren, aus der offiziellen Liste oder aus GitHub-Repositories, die du selbst hinzufügst. Finora verbindet sich erst, wenn du die Liste lädst, und prüft jede Datei mit ihrer Prüfsumme.
+- Alles davon steht im Logbuch: jede Installation, jedes Update, jede Freigabe von Rechten und jeder Fehler eines Plugins.
 
-Wie gerechnet wird: [docs/BERICHTE.md](https://github.com/Paixent/finora/blob/main/docs/BERICHTE.md) und [docs/SPAREN.md](https://github.com/Paixent/finora/blob/main/docs/SPAREN.md)
-
-Der Installer ist etwas größer als bisher, weil Finora jetzt den Textsatz für die PDF-Berichte und eine eigene Schrift mitbringt. So sehen die Berichte auf jedem Computer gleich aus.
+Wie es funktioniert und wie man selbst Themes, Sprachen oder Plugins baut: [Themes](https://github.com/Paixent/finora/blob/main/docs/THEMES.md), [Sprachen](https://github.com/Paixent/finora/blob/main/docs/SPRACHEN.md), [Plugins](https://github.com/Paixent/finora/blob/main/docs/PLUGINS.md), [Marketplace](https://github.com/Paixent/finora/blob/main/docs/MARKETPLACE.md)
 
 ## Installieren
 

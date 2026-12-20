@@ -1,0 +1,96 @@
+{
+  "type": "finora-marketplace",
+  "format": 1,
+  "name": "Finora",
+  "items": [
+    {
+      "kind": "theme",
+      "id": "eckig",
+      "version": "1.0.0",
+      "name": {
+        "de": "Eckig",
+        "en": "Square"
+      },
+      "description": {
+        "de": "Teil-Theme: nur kantige Ecken statt runder. Farben kommen vom Theme darunter.",
+        "en": "Partial theme: square corners instead of round ones. Colours come from the theme below."
+      },
+      "author": "Finora",
+      "url": "https://raw.githubusercontent.com/Paixent/finora/main/marketplace/themes/eckig.json",
+      "sha256": "90803d88bcb867435af55de98c03148ad7491af7bac26063852e1624069d17e1",
+      "size": 508,
+      "minAppVersion": "0.7.0",
+      "colors": []
+    },
+    {
+      "kind": "theme",
+      "id": "hoher-kontrast",
+      "version": "1.0.0",
+      "name": {
+        "de": "Hoher Kontrast",
+        "en": "High contrast"
+      },
+      "description": {
+        "de": "Maximale Lesbarkeit: kräftige Kanten, schwarze Schrift, deutliche Fokus-Rahmen. Im Dunkeln Gelb auf Schwarz.",
+        "en": "Maximum legibility: strong borders, black text, clear focus rings. Yellow on black in dark mode."
+      },
+      "author": "Finora",
+      "url": "https://raw.githubusercontent.com/Paixent/finora/main/marketplace/themes/hoher-kontrast.json",
+      "sha256": "ccd54d047f3df9930728e431c551e550faa3ebc20a508fc88300dd3a9d3b5978",
+      "size": 1949,
+      "minAppVersion": "0.7.0",
+      "colors": [
+        "#0040c1",
+        "#ffffff",
+        "#c24e00",
+        "#000000"
+      ]
+    },
+    {
+      "kind": "theme",
+      "id": "koralle",
+      "version": "1.0.0",
+      "name": {
+        "de": "Koralle",
+        "en": "Coral"
+      },
+      "description": {
+        "de": "Warmes Korallenorange mit Petrol als zweiter Diagrammfarbe. Ändert nur die Akzente.",
+        "en": "Warm coral orange with teal as the second chart colour. Changes only the accents."
+      },
+      "author": "Finora",
+      "url": "https://raw.githubusercontent.com/Paixent/finora/main/marketplace/themes/koralle.json",
+      "sha256": "d7f246a11b85932289182c8c36993d3c3541eb8a177c83b658cd09e3dacc2109",
+      "size": 900,
+      "minAppVersion": "0.7.0",
+      "colors": [
+        "#c2410c",
+        "#0f766e"
+      ]
+    },
+    {
+      "kind": "theme",
+      "id": "mitternacht",
+      "version": "1.0.0",
+      "name": {
+        "de": "Mitternacht",
+        "en": "Midnight"
+      },
+      "description": {
+        "de": "Tiefes Nachtblau mit goldenen Akzenten. Vollständiges Theme für hell und dunkel.",
+        "en": "Deep midnight blue with golden accents. Complete theme for light and dark."
+      },
+      "author": "Finora",
+      "url": "https://raw.githubusercontent.com/Paixent/finora/main/marketplace/themes/mitternacht.json",
+      "sha256": "ea22a40dbe2424b7ae907c27d52985d2f086e865b20c5fae9b32025d6eac5f8c",
+      "size": 1755,
+      "minAppVersion": "0.7.0",
+      "colors": [
+        "#1f3c88",
+        "#f2f3f7",
+        "#ffffff",
+        "#b8860b"
+      ]
+    }
+  ]
+}

@@ -2,11 +2,13 @@
 // URL-Parameter: ?state=needs_setup|locked|unlocked&platform=windows|macos&auth=off&update=available&demo=1
 import { aiMock } from './mock-ai';
 import { commitmentsMock } from './mock-commitments';
+import { extensionsMock } from './mock-extensions';
 import { ledgerMock } from './mock-ledger';
 import { planningMock } from './mock-planning';
 import { reportsMock } from './mock-reports';
 import { wealthMock } from './mock-wealth';
 import type { Config, LogEntry, LogFilter, Status, UpdateStatus } from './types';
+import { version as appVersion } from '../../package.json';
 
 const params = new URLSearchParams(location.search);
 const platform = params.get('platform') ?? 'windows';
@@ -17,6 +19,8 @@ let config: Config = {
   language: params.get('lang'),
   appearance: (params.get('mode') as Config['appearance']) ?? 'system',
   theme: params.get('theme') ?? 'finora-rot',
+  themes: (params.get('themes') ?? params.get('theme') ?? 'finora-rot').split(','),
+  marketplaceSources: [],
   autoUpdate: true,
   autoLockMinutes: 10,
   authMode: 'system',
@@ -41,9 +45,16 @@ let log: LogEntry[] = [
   { id: 14, ts: iso(19), level: 'info', category: 'ai', action: 'ai.key_saved', details: { provider: 'claude' } },
   { id: 15, ts: iso(18), level: 'warn', category: 'ai', action: 'ai.tested', details: { provider: 'claude', model: 'claude-opus-5-5', ok: false, reason: 'auth' } },
   { id: 16, ts: iso(12), level: 'info', category: 'ai', action: 'ai.request', details: { provider: 'claude', model: 'claude-opus-5-5', items: 9, transactions: 14, requests: 1, failed: 0 } },
-  { id: 17, ts: iso(11), level: 'info', category: 'ai', action: 'ai.applied', details: { transactions: 12, rules: 3, byRules: 0 } }
+  { id: 17, ts: iso(11), level: 'info', category: 'ai', action: 'ai.applied', details: { transactions: 12, rules: 3, byRules: 0 } },
+  { id: 18, ts: iso(9), level: 'info', category: 'plugins', action: 'plugin.enabled', details: { id: 'verleihen', version: '1.0.0', permissions: ['storage'] } },
+  { id: 19, ts: iso(8), level: 'info', category: 'plugins', action: 'plugin.enabled', details: { id: 'monatsabschluss', version: '1.0.0', permissions: ['storage', 'reports', 'budgets'] } },
+  { id: 20, ts: iso(7), level: 'info', category: 'extensions', action: 'marketplace.loaded', details: { sources: 2, items: 4, failed: ['beispiel/finora-themes'] } },
+  { id: 21, ts: iso(6), level: 'info', category: 'extensions', action: 'marketplace.installed', details: { kind: 'theme', id: 'mitternacht', version: '1.0.0', previous: null, source: 'Paixent/finora' } },
+  { id: 22, ts: iso(5), level: 'info', category: 'settings', action: 'settings.changed', details: { fields: ['themes'] } },
+  { id: 23, ts: iso(4), level: 'warn', category: 'extensions', action: 'locale.generated', details: { code: 'fr', name: 'Français', provider: 'claude', model: 'claude-opus-5-5', reason: 'quota' } },
+  { id: 24, ts: iso(3), level: 'info', category: 'plugins', action: 'plugin.removed', details: { id: 'zinsrechner', name: { de: 'Zinsrechner', en: 'Interest calculator' }, dataDeleted: true } }
 ];
-let nextId = 18;
+let nextId = 25;
 const updateListeners = new Set<(s: UpdateStatus) => void>();
 
 function add(level: LogEntry['level'], category: string, action: string, details: Record<string, unknown> = {}) {
@@ -74,7 +85,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
           detail: authOff ? 'Windows Hello ist für dieses Benutzerkonto nicht eingerichtet' : null
         },
         config,
-        version: '0.1.1',
+        version: appVersion,
         platform,
         keystore: platform === 'macos' ? 'macos_keychain' : 'windows_credential_manager',
         dataDir: platform === 'macos'
@@ -108,6 +119,8 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       return config;
     case 'set_config':
       config = { ...args.config, authMode: config.authMode, lastVersion: config.lastVersion };
+      config.themes = config.themes?.length ? [...new Set(config.themes)] : ['finora-rot'];
+      config.theme = config.themes[0];
       return config;
     case 'security_info':
       return {
@@ -147,6 +160,8 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       if (reports.handled) return reports.value;
       const ai = await aiMock(cmd, args);
       if (ai.handled) return ai.value;
+      const ext = await extensionsMock(cmd, args, config);
+      if (ext.handled) return ext.value;
       throw { code: 'other', message: `Unbekannter Befehl ${cmd}` };
     }
   }
@@ -160,7 +175,7 @@ async function simulateUpdate(install: boolean) {
     emit({ stage: 'upToDate', current: '0.1.1' });
     return;
   }
-  emit({ stage: 'available', version: '0.2.0', current: '0.1.1', notes: null });
+  emit({ stage: 'available', version: '9.9.9', current: appVersion, notes: null });
   if (!install) return;
   const total = 9_400_000;
   for (let d = 0; d <= total; d += 1_200_000) {

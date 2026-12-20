@@ -1,0 +1,18 @@
+{
+  "type": "finora-plugin",
+  "format": 1,
+  "id": "verleihen",
+  "name": { "de": "Verleihen und Schulden", "en": "Lending and debts" },
+  "description": {
+    "de": "Behalte im Blick, wem du Geld geliehen hast und wem du etwas schuldest, mit Fälligkeiten und Rückzahlungen.",
+    "en": "Keep track of who you lent money to and whom you owe, with due dates and repayments."
+  },
+  "author": "Finora",
+  "version": "1.0.0",
+  "api": 1,
+  "minAppVersion": "0.7.0",
+  "permissions": [],
+  "pages": [{ "id": "main", "title": { "de": "Verleihen", "en": "Lending" }, "icon": "users" }],
+  "widgets": [{ "id": "summary", "title": { "de": "Verleihen und Schulden", "en": "Lending and debts" }, "icon": "users" }],
+  "homepage": "https://github.com/Paixent/finora/tree/main/plugins/verleihen"
+}

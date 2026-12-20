@@ -7,13 +7,16 @@
   import { app, errorText, refreshStatus } from '$lib/app.svelte';
   import { ledger, loadLedger } from '$lib/ledger.svelte';
   import { loadAi } from '$lib/ai.svelte';
+  import { activePlugins, loadPlugins, local, pluginHref } from '$lib/extensions.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
 
   let { children }: { children: Snippet } = $props();
 
-  const nav: { href: string | null; icon: string; key: string; gap?: boolean }[] = [
+  type NavItem = { href: string | null; icon: string; key?: string; label?: string; gap?: boolean };
+
+  const main: NavItem[] = [
     { href: '/', icon: 'home', key: 'nav.overview' },
     { href: '/umsaetze', icon: 'swap', key: 'nav.transactions' },
     { href: '/konten', icon: 'wallet', key: 'nav.accounts' },
@@ -24,13 +27,29 @@
     { href: '/sparziele', icon: 'target', key: 'nav.goals' },
     { href: '/vermoegen', icon: 'layers', key: 'nav.wealth' },
     { href: '/berichte', icon: 'chart', key: 'nav.reports' },
-    { href: '/import', icon: 'upload', key: 'nav.import' },
+    { href: '/import', icon: 'upload', key: 'nav.import' }
+  ];
+  const tail: NavItem[] = [
     { href: '/logbuch', icon: 'list', key: 'nav.logbook', gap: true },
+    { href: '/erweiterungen', icon: 'puzzle', key: 'nav.extensions' },
     { href: '/einstellungen', icon: 'sliders', key: 'nav.settings' }
   ];
 
+  // Seiten der eingeschalteten Plugins stehen zwischen den Hauptseiten und dem Logbuch.
+  const nav = $derived<NavItem[]>([
+    ...main,
+    ...activePlugins().flatMap((p) =>
+      p.pages.map((v) => ({ href: pluginHref(p.id, v.id), icon: v.icon, label: local(v.title) }))
+    ),
+    ...tail
+  ]);
+
   function isActive(href: string) {
     const path = page.url.pathname.replace(/\/$/, '') || '/';
+    if (href.startsWith('/plugin?')) {
+      const q = new URLSearchParams(href.split('?')[1]);
+      return path === '/plugin' && page.url.searchParams.get('id') === q.get('id') && page.url.searchParams.get('page') === q.get('page');
+    }
     return href === '/' ? path === '/' : path.startsWith(href);
   }
 
@@ -46,6 +65,7 @@
   onMount(() => {
     loadLedger().catch((e) => (loadError = errorText(e)));
     loadAi();
+    loadPlugins().catch(() => {});
     const touch = () => (lastActivity = Date.now());
     const events = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
@@ -79,12 +99,12 @@
           {#if item.href}
             <a href={item.href} class:active={isActive(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
               <Icon name={item.icon} />
-              {t(item.key)}
+              <span class="label">{item.label ?? t(item.key ?? '')}</span>
             </a>
           {:else}
             <span class="disabled" aria-disabled="true">
               <Icon name={item.icon} />
-              {t(item.key)}
+              {item.label ?? t(item.key ?? '')}
               <em>{t('nav.soon')}</em>
             </span>
           {/if}
@@ -122,6 +142,7 @@
   .sidebar {
     display: flex;
     flex-direction: column;
+    min-height: 0;
     padding: 20px 14px 16px;
     border-right: 1px solid var(--line);
     background: var(--surface);
@@ -152,10 +173,20 @@
 
   ul {
     list-style: none;
-    margin: 0;
-    padding: 0;
+    margin: 0 -6px;
+    padding: 0 6px;
     display: grid;
     gap: 2px;
+    /* Mit vielen Plugins oder kleinem Fenster scrollt nur die Liste. */
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   li.gap {
@@ -169,7 +200,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 38px;
+    height: 36px;
     padding: 0 10px;
     border-radius: var(--radius-s);
     color: var(--ink-2);

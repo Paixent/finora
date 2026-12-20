@@ -14,7 +14,12 @@ export interface AuthInfo {
 export interface Config {
   language: string | null;
   appearance: Appearance;
+  /** Oberstes aktives Theme (Kurzform von `themes[0]`) */
   theme: string;
+  /** Aktive Themes, oberstes zuerst (wie Texture Packs) */
+  themes: string[];
+  /** Eigene Marketplace-Quellen (`owner/repo` auf GitHub) */
+  marketplaceSources: string[];
   autoUpdate: boolean;
   autoLockMinutes: number;
   authMode: AuthMode;
@@ -850,4 +855,136 @@ export interface ExportContext {
   pointLabels: string[];
   categories: Record<string, { name: string; color: string | null }>;
   theme: Record<string, string>;
+}
+
+// ---------- Erweiterungen: Themes, Sprachen, Plugins, Marketplace ----------
+
+export type LocalText = string | Record<string, string>;
+
+export interface ThemePreview {
+  theme: import('./themes.svelte').ThemeFile;
+  dropped: string[];
+  json: string;
+  installed: string | null;
+}
+
+export interface LocaleInfo {
+  code: string;
+  name: string;
+  version: string | null;
+  author: string | null;
+  translated: number;
+  total: number;
+  dict: Record<string, string>;
+}
+
+export interface LocaleReport {
+  unknown: number;
+  placeholders: string[];
+  missing: number;
+}
+
+export interface LocaleSummary {
+  code: string;
+  name: string;
+  version: string | null;
+  translated: number;
+  total: number;
+  report: LocaleReport;
+  previous: string | null;
+}
+
+export type MarketKind = 'theme' | 'language' | 'plugin';
+
+export interface MarketItem {
+  kind: MarketKind;
+  id: string;
+  version: string;
+  name: LocalText;
+  description: LocalText | null;
+  author: string | null;
+  repo: string | null;
+  url: string;
+  sha256: string;
+  size: number | null;
+  minAppVersion: string | null;
+  colors: string[];
+  permissions: string[];
+  source: string;
+  compatible: boolean;
+  installed: string | null;
+  update: boolean;
+}
+
+export interface MarketSource {
+  repo: string;
+  name: string | null;
+  official: boolean;
+  items: MarketItem[];
+  error: string | null;
+}
+
+export interface MarketInstalled {
+  kind: MarketKind;
+  id: string;
+  version: string;
+  previous: string | null;
+  plugin: PluginInfo | null;
+}
+
+export type PluginPermission = 'storage' | 'accounts' | 'categories' | 'transactions' | 'reports' | 'budgets';
+
+export interface PluginView {
+  id: string;
+  title: LocalText;
+  icon: string;
+}
+
+export interface PluginInfo {
+  id: string;
+  name: LocalText;
+  description: LocalText | null;
+  author: string | null;
+  version: string;
+  api: number;
+  minAppVersion: string | null;
+  permissions: PluginPermission[];
+  pages: PluginView[];
+  widgets: PluginView[];
+  homepage: string | null;
+  builtin: boolean;
+  enabled: boolean;
+  granted: PluginPermission[];
+  changed: boolean;
+  needsApproval: boolean;
+  size: number;
+  dataSize: number;
+}
+
+export interface PluginInstalled {
+  plugin: PluginInfo;
+  previous: string | null;
+}
+
+/** Baustein der Plugin-Oberfläche (siehe plugins/sdk/src/ui.rs). */
+export type UiNode = { type: string; [key: string]: unknown };
+
+export interface PluginReply {
+  title?: string;
+  ui?: UiNode[];
+  state?: unknown;
+  toast?: { text: string; tone?: 'ok' | 'warn' | 'danger' | 'info' };
+  navigate?: string;
+}
+
+export interface PluginCall {
+  id: string;
+  kind: 'render' | 'action';
+  target: string;
+  action?: string | null;
+  payload?: unknown;
+  values?: Record<string, unknown>;
+  state?: unknown;
+  locale: string;
+  categoryNames?: Record<string, string>;
 }

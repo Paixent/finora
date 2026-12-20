@@ -49,6 +49,10 @@ pub enum FinoraError {
     /// der zweite die technische Meldung des Anbieters.
     #[error("KI ({0}): {1}")]
     Ai(&'static str, String),
+    /// Theme, Sprachdatei, Plugin oder Marketplace; der erste Text ist ein
+    /// Grund-Schlüssel (z. B. `theme_format`), der zweite die technische Meldung.
+    #[error("Erweiterung ({0}): {1}")]
+    Extension(&'static str, String),
     #[error("{0}")]
     Other(String),
 }
@@ -75,6 +79,7 @@ impl FinoraError {
             Self::NotFound => "not_found",
             Self::ImportFormat(_) => "import_format",
             Self::Ai(..) => "ai",
+            Self::Extension(..) => "extension",
             Self::Other(_) => "other",
         }
     }
@@ -88,7 +93,9 @@ impl Serialize for FinoraError {
         s.serialize_field("message", &self.to_string())?;
         // Feld bzw. Grund, den die Oberfläche übersetzt.
         let detail = match self {
-            Self::Invalid(d) | Self::ImportFormat(d) | Self::Ai(d, _) => Some(*d),
+            Self::Invalid(d) | Self::ImportFormat(d) | Self::Ai(d, _) | Self::Extension(d, _) => {
+                Some(*d)
+            }
             _ => None,
         };
         s.serialize_field("detail", &detail)?;

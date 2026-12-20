@@ -3,7 +3,8 @@
   import { api, inTauri } from '$lib/api';
   import { app, errorText, methodName, saveConfig } from '$lib/app.svelte';
   import { formatDate, localeNames, t } from '$lib/i18n/index.svelte';
-  import { themes } from '$lib/theme';
+  import { areasOf, swatches, textOf, themeById, themeState } from '$lib/themes.svelte';
+  import { i18n } from '$lib/i18n/index.svelte';
   import type { Appearance, Config, SecurityInfo } from '$lib/types';
   import InfoTip from '$lib/components/InfoTip.svelte';
   import AiSettings from '$lib/components/ai/AiSettings.svelte';
@@ -72,6 +73,21 @@
     }
   });
 
+  // Schnellwahl: App-Themes (mit Farben für hell oder dunkel). Das gewählte ersetzt das
+  // oberste App-Theme im Stapel; Teil-Themes (z. B. nur PDF) bleiben, wo sie sind.
+  const appThemes = $derived(themeState.catalog.filter((th) => areasOf(th).some((a) => a === 'light' || a === 'dark')));
+  const stack = $derived(config?.themes?.length ? config.themes : ['finora-rot']);
+  const mainTheme = $derived(stack.find((id) => appThemes.some((th) => th.id === id)) ?? 'finora-rot');
+
+  function pickTheme(id: string) {
+    if (id === mainTheme) return;
+    const at = stack.indexOf(mainTheme);
+    const next = stack.filter((x) => x !== id);
+    if (at >= 0) next.splice(next.indexOf(mainTheme), 1, id);
+    else next.unshift(id);
+    change({ themes: next });
+  }
+
   const cipherVersion = $derived(security?.cipher.split(' ')[0] ?? '');
 </script>
 
@@ -116,19 +132,29 @@
         <span id="theme-label">{t('settings.theme')}</span>
         <InfoTip topic={t('settings.theme')} text={t('settings.theme.info')} />
       </div>
-      <div class="themes" role="radiogroup" aria-labelledby="theme-label">
-        {#each themes as theme}
-          <button
-            role="radio"
-            aria-checked={config.theme === theme}
-            class="theme {theme}"
-            class:active={config.theme === theme}
-            onclick={() => change({ theme })}
-          >
-            <span class="swatch" aria-hidden="true"></span>
-            {t(`settings.theme.${theme}`)}
-          </button>
-        {/each}
+      <div class="theme-pick">
+        <div class="themes" role="radiogroup" aria-labelledby="theme-label">
+          {#each appThemes.slice(0, 8) as theme (theme.id)}
+            <button
+              role="radio"
+              aria-checked={mainTheme === theme.id}
+              class="theme"
+              class:active={mainTheme === theme.id}
+              onclick={() => pickTheme(theme.id)}
+            >
+              <span class="swatch" aria-hidden="true">
+                {#each swatches(theme).slice(0, 2) as c}<span style:background={c}></span>{/each}
+              </span>
+              {textOf(theme.name, i18n.locale)}
+            </button>
+          {/each}
+        </div>
+        <p class="muted small">
+          {#if stack.length > 1}
+            {t('settings.theme.stack', { themes: stack.map((id) => textOf(themeById(id)?.name, i18n.locale) || id).join(' · ') })}
+          {/if}
+          <a href="/erweiterungen?tab=themes">{t('settings.theme.manage')}</a>
+        </p>
       </div>
     </div>
   </section>
@@ -319,9 +345,28 @@
     font-weight: 600;
   }
 
+  .theme-pick {
+    display: grid;
+    gap: 8px;
+    justify-items: end;
+  }
+
   .themes {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 8px;
+    max-width: 460px;
+  }
+
+  .small {
+    margin: 0;
+    font-size: var(--text-xs);
+    text-align: right;
+  }
+
+  .small a {
+    margin-left: 6px;
   }
 
   .theme {
@@ -345,19 +390,14 @@
   }
 
   .swatch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     width: 20px;
     height: 20px;
+    overflow: hidden;
     border-radius: 4px;
-  }
-
-  .finora-rot .swatch {
-    background: linear-gradient(135deg, #d0021b 50%, #ffffff 50%);
-    border: 1px solid #d0021b;
-  }
-
-  .schwarz-weiss .swatch {
-    background: linear-gradient(135deg, #000000 50%, #ffffff 50%);
-    border: 1px solid #000000;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+    transform: rotate(45deg) scale(1.42);
   }
 
   .notice {

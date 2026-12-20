@@ -1,6 +1,6 @@
 {
   "name": "finora",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Finora – Finance Tracker: lokale, verschlüsselte Finanz-App für Windows und macOS",
   "private": true,
   "type": "module",
@@ -17,7 +17,9 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test": "node --test scripts/*.test.mjs",
     "version:sync": "node scripts/sync-version.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "plugins:build": "node scripts/build-plugins.mjs",
+    "marketplace": "node scripts/marketplace.mjs"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.1",

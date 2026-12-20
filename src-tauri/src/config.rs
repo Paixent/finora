@@ -32,8 +32,12 @@ pub struct Config {
     /// Sprachcode (`de`, `en`); `None` = Sprache des Systems.
     pub language: Option<String>,
     pub appearance: Appearance,
-    /// Kennung des aktiven Themes.
+    /// Kennung des obersten aktiven Themes (für ältere Versionen; gilt `themes`).
     pub theme: String,
+    /// Aktive Themes, oberstes zuerst. Ein Theme überlagert alle darunter.
+    pub themes: Vec<String>,
+    /// Zusätzliche Marketplace-Quellen (GitHub-Repositories `owner/name`).
+    pub marketplace_sources: Vec<String>,
     /// Updates beim Start automatisch herunterladen und installieren.
     pub auto_update: bool,
     /// Nach so vielen Minuten ohne Eingabe sperren; 0 = nie.
@@ -49,6 +53,8 @@ impl Default for Config {
             language: None,
             appearance: Appearance::System,
             theme: "finora-rot".into(),
+            themes: vec!["finora-rot".into()],
+            marketplace_sources: Vec::new(),
             auto_update: true,
             auto_lock_minutes: 10,
             auth_mode: AuthMode::System,
@@ -60,10 +66,47 @@ impl Default for Config {
 impl Config {
     /// Lädt die Datei; fehlt sie oder ist sie kaputt, gelten die Standardwerte.
     pub fn load(path: &Path) -> Self {
-        fs::read_to_string(path)
+        let Some(raw) = fs::read_to_string(path)
             .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        else {
+            return Self::default();
+        };
+        let mut config: Config = serde_json::from_value(raw.clone()).unwrap_or_default();
+        // Dateien von Finora 0.6 und älter kennen nur ein Theme.
+        if raw.get("themes").is_none() {
+            config.themes = vec![config.theme.clone()];
+        }
+        config.sanitize();
+        config
+    }
+
+    /// Bereinigt Listen: gültige Kennungen, keine Doppelten, begrenzte Länge.
+    pub fn sanitize(&mut self) {
+        let mut themes: Vec<String> = Vec::new();
+        for t in &self.themes {
+            if crate::extensions::valid_id(t) && !themes.contains(t) {
+                themes.push(t.clone());
+            }
+        }
+        themes.truncate(20);
+        self.themes = themes;
+        self.theme = self
+            .themes
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "finora-rot".into());
+        let mut sources: Vec<String> = Vec::new();
+        for s in &self.marketplace_sources {
+            if let Some(repo) = crate::extensions::marketplace::normalize_repo(s)
+                && !sources.iter().any(|x| x.eq_ignore_ascii_case(&repo))
+                && !repo.eq_ignore_ascii_case(crate::extensions::marketplace::OFFICIAL)
+            {
+                sources.push(repo);
+            }
+        }
+        sources.truncate(crate::extensions::marketplace::MAX_SOURCES);
+        self.marketplace_sources = sources;
     }
 
     /// Schreibt atomar (erst temporäre Datei, dann umbenennen).
@@ -86,8 +129,11 @@ impl Config {
         if self.appearance != other.appearance {
             out.push("appearance");
         }
-        if self.theme != other.theme {
-            out.push("theme");
+        if self.themes != other.themes {
+            out.push("themes");
+        }
+        if self.marketplace_sources != other.marketplace_sources {
+            out.push("marketplaceSources");
         }
         if self.auto_update != other.auto_update {
             out.push("autoUpdate");
@@ -131,6 +177,27 @@ mod tests {
         let loaded = Config::load(&p);
         assert_eq!(loaded.language.as_deref(), Some("de"));
         assert!(loaded.auto_update);
+    }
+
+    #[test]
+    fn old_single_theme_becomes_stack() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("config.json");
+        fs::write(&p, r#"{"theme":"schwarz-weiss"}"#).unwrap();
+        let c = Config::load(&p);
+        assert_eq!(c.themes, vec!["schwarz-weiss"]);
+        fs::write(
+            &p,
+            r#"{"themes":["ozean","ozean","../x","finora-rot"],"marketplaceSources":["https://github.com/a/b","a/b","Paixent/finora","x"]}"#,
+        )
+        .unwrap();
+        let c = Config::load(&p);
+        assert_eq!(c.themes, vec!["ozean", "finora-rot"]);
+        assert_eq!(c.theme, "ozean");
+        assert_eq!(c.marketplace_sources, vec!["a/b"]);
+        // Leerer Stapel bleibt leer (dann gilt nur der Grundstil).
+        fs::write(&p, r#"{"themes":[]}"#).unwrap();
+        assert!(Config::load(&p).themes.is_empty());
     }
 
     #[test]

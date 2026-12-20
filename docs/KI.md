@@ -61,6 +61,10 @@ Daten und Beträge im Verwendungszweck (z. B. „28.11.2026“ oder „12,99“)
 
 Ob ein Empfänger eine Privatperson ist, erkennt Finora an der Form des Namens (zwei bis vier Wörter, keine Firmenbegriffe wie GmbH, Markt, Versicherung, keine Gläubiger-ID). Das trifft nicht immer. Trag deshalb unter **Private Namen** ein, was nie gesendet werden soll, z. B. deinen eigenen Namen, Familie oder Vermieter (ein Name pro Zeile). Die Vorschau zeigt vor jedem Senden, was ersetzt wurde.
 
+## Themes und Sprachen per KI
+
+Dieselbe KI kann auch ein Theme nach deiner Beschreibung entwerfen oder Finora in eine neue Sprache übersetzen (unter *Erweiterungen*). Dabei gehen keine Finanzdaten hinaus: beim Theme nur deine Beschreibung, das Ausgangs-Theme und die erlaubten Farbnamen, bei einer Sprache nur die Texte der Oberfläche. Das Ergebnis prüft Finora wie jede andere Theme- oder Sprachdatei. Details: [THEMES.md](THEMES.md) und [SPRACHEN.md](SPRACHEN.md).
+
 ## Datenschutz beim Anbieter
 
 Was ein Anbieter mit Anfragen macht (wie lange er sie speichert, ob er damit Modelle trainiert), regeln seine Nutzungs- und Datenschutzbedingungen. Lies sie, bevor du einen Anbieter wählst. Besonders bei kostenlosen Stufen (z. B. Gemini ohne hinterlegte Zahlung) dürfen Anfragen oft zur Verbesserung der Dienste genutzt werden. Wer gar nichts aus dem Haus geben will, nimmt **Ollama**.

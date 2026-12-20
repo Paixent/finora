@@ -1,0 +1,14 @@
+{
+  "type": "finora-theme",
+  "format": 1,
+  "id": "eckig",
+  "name": { "de": "Eckig", "en": "Square" },
+  "description": {
+    "de": "Teil-Theme: nur kantige Ecken statt runder. Farben kommen vom Theme darunter.",
+    "en": "Partial theme: square corners instead of round ones. Colours come from the theme below."
+  },
+  "author": "Finora",
+  "version": "1.0.0",
+  "light": { "radius-s": "2px", "radius-m": "3px", "radius-l": "4px" },
+  "dark": { "radius-s": "2px", "radius-m": "3px", "radius-l": "4px" }
+}

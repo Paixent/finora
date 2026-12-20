@@ -1,0 +1,18 @@
+{
+  "type": "finora-plugin",
+  "format": 1,
+  "id": "monatsabschluss",
+  "name": { "de": "Monatsabschluss", "en": "Month-end review" },
+  "description": {
+    "de": "Fasst jeden Monat kurz zusammen: was auffiel, welche Kategorien sich verändert haben und wie es um die Budgets steht. Mit Notiz und Verlauf aller Abschlüsse.",
+    "en": "A short review of every month: what stood out, which categories changed and how your budgets went. With a note and a history of past reviews."
+  },
+  "author": "Finora",
+  "version": "1.0.0",
+  "api": 1,
+  "minAppVersion": "0.7.0",
+  "permissions": ["reports", "budgets"],
+  "pages": [{ "id": "main", "title": { "de": "Monatsabschluss", "en": "Month-end" }, "icon": "check" }],
+  "widgets": [{ "id": "summary", "title": { "de": "Monatsabschluss", "en": "Month-end review" }, "icon": "check" }],
+  "homepage": "https://github.com/Paixent/finora/tree/main/plugins/monatsabschluss"
+}

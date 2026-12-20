@@ -40,15 +40,12 @@
     color: var(--panel-ink);
     background-color: var(--panel);
     background-image:
-      linear-gradient(to right, transparent 63px, rgb(255 255 255 / 22%) 63px 64px, transparent 64px 68px, rgb(255 255 255 / 22%) 68px 69px, transparent 69px),
-      repeating-linear-gradient(to bottom, transparent 0 39px, rgb(255 255 255 / 11%) 39px 40px),
+      linear-gradient(to right, transparent 63px, var(--rule) 63px 64px, transparent 64px 68px, var(--rule) 68px 69px, transparent 69px),
+      repeating-linear-gradient(to bottom, transparent 0 39px, var(--rule-soft) 39px 40px),
       linear-gradient(to bottom, var(--panel), var(--panel-deep));
-  }
-
-  :global([data-theme='schwarz-weiss'][data-mode='dark']) .passbook {
-    background-image:
-      linear-gradient(to right, transparent 63px, rgb(0 0 0 / 18%) 63px 64px, transparent 64px 68px, rgb(0 0 0 / 18%) 68px 69px, transparent 69px),
-      repeating-linear-gradient(to bottom, transparent 0 39px, rgb(0 0 0 / 10%) 39px 40px);
+    /* Linien des Kontobuchs in der Schriftfarbe: hell auf dunklem Feld, dunkel auf hellem. */
+    --rule: color-mix(in srgb, var(--panel-ink) 22%, transparent);
+    --rule-soft: color-mix(in srgb, var(--panel-ink) 11%, transparent);
   }
 
   .brand {

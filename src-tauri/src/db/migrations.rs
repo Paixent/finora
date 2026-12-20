@@ -241,6 +241,26 @@ const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (month, account_id)
     );
     "#,
+    // 6: Plugins: Freigaben (an, Rechte, Prüfsumme der Datei) und eigene Daten je Plugin.
+    r#"
+    CREATE TABLE plugins (
+        id         TEXT PRIMARY KEY,
+        enabled    INTEGER NOT NULL DEFAULT 0,
+        granted    TEXT NOT NULL DEFAULT '[]',
+        sha256     TEXT,
+        version    TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE plugin_data (
+        plugin_id  TEXT NOT NULL,
+        key        TEXT NOT NULL,
+        value      TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (plugin_id, key)
+    );
+    "#,
 ];
 
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;

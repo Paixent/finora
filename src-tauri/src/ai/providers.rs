@@ -5,7 +5,8 @@
 use std::time::Duration;
 
 use anthropic::types::beta::messages::{
-    BetaEffortLevel, BetaFallbacksParam, BetaMessageParam, BetaOutputConfig, MessageCreateParams,
+    BetaEffortLevel, BetaFallbacksParam, BetaJsonOutputFormat, BetaMessageParam, BetaOutputConfig,
+    BetaStopReason, MessageCreateParams,
 };
 use anthropic::{ApiErrorKind, CallError};
 use serde_json::{Value, json};
@@ -19,6 +20,8 @@ use crate::error::{FinoraError, Result};
 const USER_AGENT: &str = concat!("Finora/", env!("CARGO_PKG_VERSION"));
 /// Antworten auf 60 Posten sind kurz; großzügig, falls das Modell vorher nachdenkt.
 const MAX_TOKENS: i64 = 16_000;
+/// Übersetzungen und Themes sind länger.
+const LONG_MAX_TOKENS: i64 = 32_000;
 
 fn ai(reason: &'static str, msg: impl Into<String>) -> FinoraError {
     FinoraError::Ai(reason, msg.into())
@@ -42,43 +45,79 @@ pub async fn ask(
     };
     match provider {
         Provider::Claude => claude(&need_key()?, model, payload).await,
+        _ => parse_answer(
+            &complete(
+                settings,
+                key,
+                model,
+                SYSTEM_PROMPT,
+                payload,
+                &answer_schema(),
+            )
+            .await?,
+        ),
+    }
+}
+
+/// Allgemeine Anfrage mit JSON-Antwort nach `schema` (für Themes und Übersetzungen).
+/// Gibt den Antworttext zurück; das Prüfen übernimmt der Aufrufer.
+pub async fn complete(
+    settings: &AiSettings,
+    key: Option<Zeroizing<String>>,
+    model: &str,
+    system: &str,
+    payload: &str,
+    schema: &Value,
+) -> Result<String> {
+    let provider = settings.provider;
+    let need_key = || {
+        key.clone().filter(|k| !k.is_empty()).ok_or_else(|| {
+            ai(
+                "no_key",
+                format!("kein API-Schlüssel für {}", provider.as_str()),
+            )
+        })
+    };
+    match provider {
+        Provider::Claude => claude_json(&need_key()?, model, system, payload, schema).await,
         Provider::Openai => {
-            let text = chat_completions(
+            chat_completions(
                 "https://api.openai.com/v1/chat/completions",
                 &need_key()?,
                 model,
+                system,
                 payload,
                 json!({
                     "type": "json_schema",
-                    "json_schema": { "name": "suggestions", "strict": true, "schema": answer_schema() }
+                    "json_schema": { "name": "answer", "strict": true, "schema": schema }
                 }),
             )
-            .await?;
-            parse_answer(&text)
+            .await
         }
         Provider::Mistral => {
-            let text = chat_completions(
+            chat_completions(
                 "https://api.mistral.ai/v1/chat/completions",
                 &need_key()?,
                 model,
+                system,
                 payload,
                 json!({ "type": "json_object" }),
             )
-            .await?;
-            parse_answer(&text)
+            .await
         }
-        Provider::Gemini => parse_answer(&gemini(&need_key()?, model, payload).await?),
-        Provider::Ollama => parse_answer(&ollama(&settings.ollama_url, model, payload).await?),
+        Provider::Gemini => gemini(&need_key()?, model, system, payload, schema).await,
+        Provider::Ollama => ollama(&settings.ollama_url, model, system, payload, schema).await,
         Provider::ClaudeCode => {
             let path = settings.claude_code_path.clone();
             let model = model.to_string();
+            let system = system.to_string();
             let payload = payload.to_string();
-            let text = tauri::async_runtime::spawn_blocking(move || {
-                claude_code::run(&path, &model, SYSTEM_PROMPT, &payload)
+            let schema = schema.clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                claude_code::run_with_schema(&path, &model, &system, &payload, &schema)
             })
             .await
-            .map_err(|e| ai("cli_failed", e.to_string()))??;
-            parse_answer(&text)
+            .map_err(|e| ai("cli_failed", e.to_string()))?
         }
     }
 }
@@ -122,6 +161,54 @@ async fn claude(key: &str, model: &str, payload: &str) -> Result<Answer> {
             ai("response", text)
         }
     })
+}
+
+/// Claude mit freiem JSON-Schema (ohne festen Rust-Typ).
+async fn claude_json(
+    key: &str,
+    model: &str,
+    system: &str,
+    payload: &str,
+    schema: &Value,
+) -> Result<String> {
+    let client = anthropic::Client::builder()
+        .api_key(key)
+        .timeout(Duration::from_secs(300))
+        .build()
+        .map_err(|e| ai("request", e.to_string()))?;
+    let mut params =
+        MessageCreateParams::new(model, [BetaMessageParam::user(payload)], LONG_MAX_TOKENS)
+            .system(system)
+            .output_config(
+                BetaOutputConfig::new()
+                    .effort(BetaEffortLevel::Low)
+                    .format(BetaJsonOutputFormat::new(schema.clone())),
+            );
+    if supports_fallback(model) {
+        params = params
+            .add_beta("server-side-fallback-2026-07-01")
+            .fallbacks(BetaFallbacksParam::Default);
+    }
+    let reply = client
+        .beta()
+        .messages()
+        .create(params)
+        .await
+        .map_err(claude_error)?;
+    match reply.stop_reason {
+        Some(BetaStopReason::MaxTokens) => {
+            return Err(ai("response", "Antwort abgeschnitten (max_tokens)"));
+        }
+        Some(ref r) if format!("{r:?}").to_lowercase().contains("refusal") => {
+            return Err(ai("refused", "refusal"));
+        }
+        _ => {}
+    }
+    let text = reply.text();
+    if text.trim().is_empty() {
+        return Err(ai("response", "leere Antwort"));
+    }
+    Ok(text)
 }
 
 fn claude_error(e: CallError) -> FinoraError {
@@ -217,15 +304,16 @@ async fn chat_completions(
     url: &str,
     key: &str,
     model: &str,
+    system: &str,
     payload: &str,
     response_format: Value,
 ) -> Result<String> {
-    let client = http(Duration::from_secs(180))?;
+    let client = http(Duration::from_secs(300))?;
     let auth = format!("Bearer {key}");
     let body = json!({
         "model": model,
         "messages": [
-            { "role": "system", "content": SYSTEM_PROMPT },
+            { "role": "system", "content": system },
             { "role": "user", "content": payload }
         ],
         "response_format": response_format
@@ -247,19 +335,25 @@ async fn chat_completions(
         .ok_or_else(|| ai("response", "leere Antwort"))
 }
 
-async fn gemini(key: &str, model: &str, payload: &str) -> Result<String> {
-    let client = http(Duration::from_secs(180))?;
+async fn gemini(
+    key: &str,
+    model: &str,
+    system: &str,
+    payload: &str,
+    schema: &Value,
+) -> Result<String> {
+    let client = http(Duration::from_secs(300))?;
     let url = format!(
         "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
         model.trim_start_matches("models/")
     );
-    let body = |schema: bool| {
+    let body = |with_schema: bool| {
         let mut config = json!({ "responseMimeType": "application/json" });
-        if schema {
-            config["responseJsonSchema"] = answer_schema();
+        if with_schema {
+            config["responseJsonSchema"] = schema.clone();
         }
         json!({
-            "systemInstruction": { "parts": [{ "text": SYSTEM_PROMPT }] },
+            "systemInstruction": { "parts": [{ "text": system }] },
             "contents": [{ "role": "user", "parts": [{ "text": payload }] }],
             "generationConfig": config
         })
@@ -313,7 +407,13 @@ pub async fn ollama_models(base: &str) -> Result<Vec<String>> {
         .unwrap_or_default())
 }
 
-async fn ollama(base: &str, model: &str, payload: &str) -> Result<String> {
+async fn ollama(
+    base: &str,
+    model: &str,
+    system: &str,
+    payload: &str,
+    schema: &Value,
+) -> Result<String> {
     let model = if model.is_empty() {
         ollama_models(base)
             .await?
@@ -328,10 +428,10 @@ async fn ollama(base: &str, model: &str, payload: &str) -> Result<String> {
     let body = json!({
         "model": model,
         "stream": false,
-        "format": answer_schema(),
+        "format": schema,
         "options": { "temperature": 0 },
         "messages": [
-            { "role": "system", "content": SYSTEM_PROMPT },
+            { "role": "system", "content": system },
             { "role": "user", "content": payload }
         ]
     });
